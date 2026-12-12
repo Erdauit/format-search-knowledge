@@ -1,0 +1,25 @@
+# Raw originals (screenshots, unredacted text) stay on this machine only.
+# The repository keeps only their SHA-256 hashes.
+data/raw/
+
+# Model weights and training outputs (weights are published separately).
+checkpoints/
+outputs/
+*.safetensors
+*.bin
+*.pt
+*.gguf
+
+# Environments and secrets
+.venv/
+venv/
+.env
+*.env
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Experiment trackers
+wandb/

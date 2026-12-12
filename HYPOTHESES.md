@@ -1,0 +1,162 @@
+# Preregistration: questions, hypotheses, analysis plan
+
+**Status: draft.** This file becomes binding when its commit is tagged `preregistered`, before the first training run. After that tag, changes are not made silently: each one goes into the [Deviations](#8-deviations) section with a date and a reason.
+
+## 1. Research question
+
+> Which adaptation of an LLM with at most 1.5B parameters (few-shot prompting, LoRA, or LoRA on a 4-bit quantized base, QLoRA) gives the best extraction quality per unit of compute on real customer complaints written in Kazakh, Russian, or a mix of both?
+
+Sub-questions:
+
+- **RQ1. Main comparison.** Does LoRA beat few-shot prompting on real complaints, and by how much?
+- **RQ2. Error anatomy.** How much of each setup's error comes from output format, from decoding search, from the decision rule, and from the model's own knowledge? Does the split differ between Kazakh, Russian and mixed complaints?
+- **RQ3. Decoding instead of training.** What does grammar-constrained decoding cost or gain? How much of LoRA's advantage can exact decoding over the 819 valid answers recover with no training at all?
+- **RQ4. 4-bit at small scale.** What do NF4 base weights cost at 1.5B parameters in quality, memory and time, compared with what the arithmetic predicts?
+- **RQ5. Compute economics.** After how many requests does training pay for itself? Does the higher token count of Kazakh text change that?
+
+## 2. Setups
+
+### Shared by all setups
+
+- **Base model:** Qwen2.5-1.5B-Instruct with its chat template.
+- **One instruction for everyone:** the task description, the allowed values of every field, and the output format. Few-shot adds k exemplars after it; LoRA and QLoRA add nothing. The only difference between the setups is therefore "exemplars in the prompt" versus "adapted weights", and the prompt-length difference ΔL equals the length of the exemplar block.
+- **Decoding:** greedy, `max_new_tokens = 256`, the same stopping rule everywhere.
+- **Hardware:** RTX 4060 Ti 8 GB, bf16, for every run in the main table and every efficiency number. Kaggle T4 GPUs (fp16 only) are used only for accuracy-only ablations, and their numbers are never mixed into the main table.
+
+### Few-shot (FS)
+
+- k ∈ {3, 5}, chosen on validation.
+- The three "seeds" are three exemplar sets drawn from the training pool with seeds 0, 1, 2. Each set contains at least one Kazakh, one Russian and one mixed example. Exemplars never come from validation or test.
+
+### LoRA
+
+- Adapters on all seven linear projections (q, k, v, o, gate, up, down) of all 28 layers; dropout 0.05; no bias.
+- Scaling α = 2r. Rank r ∈ {8, 32} and learning rate η ∈ {1e-4, 3e-4} are chosen together on validation by average field exact match (4 runs, seed 0).
+- *Why η is tuned per rank.* Adam normalizes the gradient's magnitude, so the step that ΔW = (α/r)·B·A takes in one update grows with the product (α/r)·η, to first order. Comparing ranks at one fixed η would compare effective step sizes as much as ranks; tuning η per rank removes that confound. Rejected alternative: rsLoRA scaling α/√r with a single η.
+- **Loss:** token-level cross-entropy on the target only (JSON line, blank line, reply); prompt tokens are masked:
+
+  L(θ) = −(1/|T|) · Σ_{t ∈ T} log p_θ(y_t | x, y_<t),  where T is the set of target positions.
+
+- Every LoRA and QLoRA run uses the same number of optimizer steps. AdamW with a cosine schedule and 5% warm-up. Batch size, epochs and maximum length are fixed in `configs/` before the final runs.
+- Final runs use seeds 0, 1, 2.
+
+### QLoRA
+
+The chosen LoRA setup (r, α, η, steps) on an NF4 base with double quantization and bf16 compute. Embeddings and the tied output layer stay in bf16.
+
+### Decoders
+
+All four decoders are applied to every model. `free` is the decoder of the main comparison, as the assignment defines it; the other three are analyses.
+
+| Decoder | Definition |
+|---|---|
+| `free` | Greedy generation; the output is parsed by `shagym.scoring.parse_output`. |
+| `cd` | Greedy decoding with a prefix-trie mask that only allows the 819 canonical answer strings; the reply is then generated freely. |
+| `map` | ŷ = argmax over the 819 answers y of log p(y \| x). Length normalization (sum or mean of token log-probabilities) is chosen on validation. |
+| `mbr` | For each field k: ŷ_k = argmax_v Σ_{y : y_k = v} q(y \| x), where q is p restricted to the 819 answers and renormalized. |
+
+*Why `mbr` is the right rule for our metric.* The score of a prediction is Score(ŷ, y) = ¼ Σ_k 1[ŷ_k = y_k]. Under the model's distribution q, its expected value is E_q[Score] = ¼ Σ_k q(y_k = ŷ_k | x). Each term depends only on its own field, so the maximum is reached by maximizing each term separately: the per-field marginal argmax. The joint argmax (`map`) maximizes q(y = ŷ | x), which is optimal for "all four fields correct", a different metric.
+
+**Error decomposition.** With s_d the average score of decoder d, this identity holds exactly:
+
+```
+1 − s_free = (s_cd − s_free) + (s_map − s_cd) + (s_mbr − s_map) + (1 − s_mbr)
+              constraint       search          decision         model
+              effect           error           rule             error
+```
+
+Individual terms can be negative. For example, s_cd − s_free < 0 is the "constraint tax" (Ray, 2026).
+
+## 3. Metrics
+
+- **Per-example score:** s_i = ¼ Σ_k 1[ŷ_ik = y_ik] over the four fields. An invalid output scores 0 on every field. An output is valid when its first JSON object parses and contains all four keys. Values are normalized (lowercased, stripped, runs of spaces or hyphens become `_`); a value outside the closed list is wrong. Implementation: [shagym/scoring.py](shagym/scoring.py).
+- **Primary metric:** average field exact match, mean_i s_i.
+- **Secondary metrics:**
+  - valid-JSON rate p and accuracy among valid outputs c, so that mean s = p·c;
+  - accuracy per field;
+  - field-hallucination rate: among fields whose gold value is "not stated" (`product = unknown`, `customer_request = none`), the share where the model asserts a specific value;
+  - reply-hallucination rate (blind manual annotation, [rubric](docs/hallucination_rubric.md)) and reply-language error rate;
+  - trainable parameters, training time, peak GPU memory in training and inference;
+  - latency per request: batch size 1, after 5 warm-up requests, median and 90th percentile over the test set.
+- **Mass on valid answers:** P_valid(x) = Σ_{y ∈ Y} p(y | x) over the 819 canonical answers, and its deficit D(x) = −log P_valid(x) in nats. D measures how much of the output format a model has learned.
+
+## 4. Hypotheses
+
+H1 is the confirmatory hypothesis. H2–H6 are preregistered but exploratory: they are reported with confidence intervals and without a claim of correction for multiple comparisons.
+
+**H1. Main comparison.** LoRA (chosen setup, `free` decoder) beats few-shot (`free` decoder) on average field exact match.
+*Supported if* the 95% paired bootstrap CI of Δ = mean(s_LoRA) − mean(s_FS) lies above 0.
+
+**H2. Error anatomy by language.** For few-shot, model error makes up a larger share of the total error on Kazakh than on Russian: (1 − s_mbr) / (1 − s_free) is larger for kk than for ru. As a consequence, LoRA's gain over few-shot is smaller on Kazakh than on Russian.
+*Supported if* both point estimates go in the predicted direction and the bootstrap CI of Δ_ru − Δ_kk lies above 0. With 50–70 complaints per language, wide intervals are expected and will be reported as they are.
+
+**H3. The constraint tax depends on the adaptation.** Constrained decoding lowers few-shot accuracy (s_cd − s_free < 0, CI below 0), replicating Ray (2026) and Chavan (2026) on our task. It changes LoRA accuracy by less than 2 percentage points. Within few-shot, the per-example tax (s_free,i − s_cd,i) grows with the deficit D(x_i).
+*Supported if* all three hold; the last one is tested with a bootstrap CI of Spearman's ρ above 0.
+
+**H4. Decoding as adaptation.** Few-shot with `mbr` decoding recovers at least a third of the gap between few-shot and LoRA, with no training:
+G = (s_FS,mbr − s_FS,free) / (s_LoRA,free − s_FS,free) ≥ 1/3.
+*Evaluated only if* H1 holds, since otherwise the gap is not positive. Reported with a bootstrap CI.
+
+**H5. QLoRA at 1.5B.**
+(a) QLoRA scores below LoRA, and the loss is larger on Kazakh than on Russian. Quantization is reported to hurt lower-resource languages more (Marchisio et al., 2024; to verify before citing).
+(b) The weight-memory ratio bf16 / NF4 is about 2.7 (within ±10%), not 4, because the embeddings (15% of all parameters) stay in bf16. The ratio of peak training memory is smaller still, because activations do not shrink.
+(c) QLoRA trains more slowly than LoRA.
+*Consequence if (a)–(c) hold:* on an 8 GB GPU, where bf16 LoRA at 1.5B already fits, QLoRA is dominated on the quality–compute frontier.
+
+**H6. Tokens and cost.**
+(a) Qwen2.5's tokenizer needs more tokens for Kazakh than for the same content in Russian: the fertility ratio f_kk / f_ru on parallel FLORES-200 sentences (kaz_Cyrl, rus_Cyrl) is above 1.
+(b) Within the test set, tokens per word is negatively associated with the few-shot score s_i (slope < 0), replicating the token-tax finding (Lundin et al., 2026) at the level of single examples.
+(c) The break-even point measured in GPU time is more than 3× later than the one computed from FLOPs. Prefilling the exemplars is compute-bound and fast, while latency is dominated by memory-bound decoding. Definitions: [docs/compute.md](docs/compute.md).
+
+## 5. Analysis plan
+
+- **One test evaluation.** All setups × all decoders × all seeds run in a single pass, after the configs are frozen and a final addendum to this file is committed. Every prediction is saved under `predictions/`.
+- **Seeds.** For each setup, the per-example score is averaged over its three seeds: s̄_i. The main CI is a paired bootstrap over test complaints on d_i = s̄_i(LoRA) − s̄_i(FS), with B = 10,000 resamples, 95% percentile interval, and bootstrap seed 20261212. We also report mean ± standard deviation over the three seeds for each setup, and Δ for each seed pair.
+- **Robustness.** A two-level bootstrap: resample complaints, and within each iteration resample each setup's three seeds with replacement.
+- **Subgroups.** The same bootstrap within language (kk, ru, mixed), problem type, and clear versus ambiguous complaints.
+- **Ratios.** G (H4) and the error shares (H2) get bootstrap CIs; a ratio is interpreted only if the CI of its denominator excludes 0.
+- **Label agreement.** 30 complaints are relabeled blind, at least two days later or by a second person; Cohen's κ is reported per field.
+- **Expected precision.** The CI half-width is about 1.96 · sd(d) / √n. sd(d) is estimated on validation and written into the final addendum before the test evaluation.
+- **No exclusions after freezing.** A labeling error found after the test is frozen is described in the error analysis, not fixed.
+
+## 6. Predictions from arithmetic
+
+Checked against measurements in the report. Derivations: [docs/compute.md](docs/compute.md).
+
+| Quantity | Prediction | Measured by |
+|---|---|---|
+| Trainable parameters, r = 8 | 9,232,384 (0.60% of 1,543,714,304) | `print_trainable_parameters()` |
+| Trainable parameters, r = 32 | 36,929,536 (2.39%) | same |
+| Weight memory, bf16 | 3.09 GB | `torch.cuda.memory_allocated()` after loading |
+| Weight memory, NF4 | 1.14 GB (ratio 2.70) | same |
+| Peak training memory, LoRA / QLoRA | ratio below 2.70 | `torch.cuda.max_memory_allocated()` |
+| Break-even requests | R* ≈ 2·T_train / ΔL (3·T_train / ΔL with gradient checkpointing) | token counts of the real training set and exemplars |
+| CI half-width, main comparison | 1.96 · sd(d) / √n | width of the realized CI |
+
+## 7. Negative results we expect may appear
+
+At least one of these will be reported, whatever the outcome:
+
+- QLoRA buys nothing on an 8 GB GPU at 1.5B parameters (H5).
+- Rank 32 is no better than rank 8.
+- Constrained decoding hurts few-shot accuracy (H3).
+- Synthetic training data transfers poorly to real mixed-language complaints.
+
+## 8. Deviations
+
+None yet.
+
+## References these hypotheses build on
+
+Verify every number in the original paper before citing it in the report.
+
+- Hu et al. (2021). LoRA: Low-Rank Adaptation of Large Language Models.
+- Dettmers et al. (2023). QLoRA: Efficient Finetuning of Quantized LLMs.
+- Liu et al. (2022). Few-Shot Parameter-Efficient Fine-Tuning is Better and Cheaper than In-Context Learning.
+- Kaplan et al. (2020). Scaling Laws for Neural Language Models (FLOP accounting).
+- Stahlberg & Byrne (2019). On NMT Search Errors and Model Errors: Cat Got Your Tongue?
+- Kumar & Byrne (2004). Minimum Bayes-Risk Decoding for Statistical Machine Translation.
+- Ray (2026). The Constraint Tax. arXiv:2605.26128.
+- Chavan (2026). Constrained Decoding Eliminates Structural Failures in Small LLMs but Reveals a Scale-Dependent Semantic Gap. arXiv:2609.23742.
+- Lundin et al. (2026). The Token Tax: Systematic Bias in Multilingual Tokenization.
+- Marchisio et al. (2024). How Does Quantization Affect Multilingual LLMs? (to verify)

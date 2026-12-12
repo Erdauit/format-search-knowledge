@@ -1,0 +1,1 @@
+run_id,date,setup,base_model,quant,rank,alpha,lr,seed,k_shots,exemplar_set,decoder,train_examples,steps,hardware,train_time_s,peak_mem_gb,val_avg_em,val_valid_json,status,command,notes

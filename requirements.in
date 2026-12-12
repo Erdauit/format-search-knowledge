@@ -1,0 +1,15 @@
+# Top-level dependencies. Create the environment with Python 3.11 or 3.12,
+# install these, then pin exact versions with:
+#   pip freeze > requirements.txt
+# requirements.txt (pinned) is what the README's commands assume.
+torch
+transformers
+peft
+accelerate
+bitsandbytes
+datasets
+numpy
+pandas
+scipy
+matplotlib
+datasketch

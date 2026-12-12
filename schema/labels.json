@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "field_order": ["product", "problem_type", "customer_request", "language"],
+  "fields": {
+    "product": [
+      "electronics",
+      "home_appliances",
+      "clothing",
+      "shoes",
+      "cosmetics",
+      "food",
+      "home_furniture",
+      "kids_toys",
+      "books_stationery",
+      "sports",
+      "auto",
+      "other",
+      "unknown"
+    ],
+    "problem_type": ["damaged", "wrong_item", "late"],
+    "customer_request": [
+      "refund",
+      "replacement",
+      "compensation",
+      "status_update",
+      "cancel_order",
+      "none",
+      "other"
+    ],
+    "language": ["kk", "ru", "mixed"]
+  },
+  "not_stated": {
+    "product": "unknown",
+    "customer_request": "none"
+  }
+}
