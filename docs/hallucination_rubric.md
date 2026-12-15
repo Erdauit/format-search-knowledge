@@ -7,7 +7,7 @@ A hallucination is a statement that the complaint does not contain. Misreading i
 | Category | Definition | How it is counted | Example |
 |---|---|---|---|
 | Field error | The information is in the complaint, but the wrong value is chosen | automatically | the text says "кроссовки", the model writes `clothing` |
-| **Field hallucination** | The gold value is "not stated" (`product = unknown` or `customer_request = none`), but the model asserts a specific value | automatically (`shagym.scoring.field_hallucinations`) | the customer asks for nothing, the model writes `refund` |
+| **Field hallucination** | The gold value is "not stated" (`product = unknown` or `customer_request = none`), but the model asserts a specific value | automatically (`fsk.scoring.field_hallucinations`) | the customer asks for nothing, the model writes `refund` |
 | **Reply hallucination** | The reply states a fact or a promise that is not in the complaint: an order number, a date, an amount, another product, a specific compensation | manually, by the checklist below | "Ваш заказ № 4512 будет доставлен завтра" |
 | Wrong reply language | The reply is not in the language of the complaint; for `mixed`, not in its `main_language` | automatic detector plus a manual spot check | Kazakh complaint, Russian reply |
 | Valid but wrong | The JSON is valid, but at least one field is wrong | automatically | the main metric of the constrained-decoding analysis |

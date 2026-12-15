@@ -1,8 +1,6 @@
-# Shagym: Format, Search, or Knowledge?
+# Format, Search, or Knowledge?
 
 **Where small LLMs fail at structured extraction from Kazakh–Russian customer complaints, and which of those failures LoRA and QLoRA actually fix.**
-
-*Шағым* (shagym) is Kazakh for "complaint".
 
 Individual final project for DSSC5113 Deep Learning, Option C: what is the cheapest way to adapt a small LLM?
 
@@ -78,7 +76,7 @@ Base model: Qwen2.5-1.5B-Instruct. Every number in the main table and every effi
 ```
 HYPOTHESES.md            preregistered questions, hypotheses and analysis plan
 schema/labels.json       closed label lists: the single source of truth
-shagym/                  Python package: schema, output parsing, scoring
+fsk/                     Python package: schema, output parsing, scoring
 tests/                   unit tests for the scorer
 docs/                    labeling guide, hallucination rubric, data sources, compute
 data/{test,val,train}/   datasets (data/raw/ stays local and is never committed)

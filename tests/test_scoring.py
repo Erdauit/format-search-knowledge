@@ -4,8 +4,8 @@ Run from the repository root:  python -m unittest -v
 """
 import unittest
 
-from shagym.schema import ALLOWED, FIELDS, all_answers, canonical, check_gold
-from shagym.scoring import (
+from fsk.schema import ALLOWED, FIELDS, all_answers, canonical, check_gold
+from fsk.scoring import (
     field_hallucinations,
     in_schema,
     parse_output,

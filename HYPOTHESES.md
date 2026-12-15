@@ -50,7 +50,7 @@ All four decoders are applied to every model. `free` is the decoder of the main 
 
 | Decoder | Definition |
 |---|---|
-| `free` | Greedy generation; the output is parsed by `shagym.scoring.parse_output`. |
+| `free` | Greedy generation; the output is parsed by `fsk.scoring.parse_output`. |
 | `cd` | Greedy decoding with a prefix-trie mask that only allows the 819 canonical answer strings; the reply is then generated freely. |
 | `map` | ŷ = argmax over the 819 answers y of log p(y \| x). Length normalization (sum or mean of token log-probabilities) is chosen on validation. |
 | `mbr` | For each field k: ŷ_k = argmax_v Σ_{y : y_k = v} q(y \| x), where q is p restricted to the 819 answers and renormalized. |
@@ -69,7 +69,7 @@ Individual terms can be negative. For example, s_cd − s_free < 0 is the "const
 
 ## 3. Metrics
 
-- **Per-example score:** s_i = ¼ Σ_k 1[ŷ_ik = y_ik] over the four fields. An invalid output scores 0 on every field. An output is valid when its first JSON object parses and contains all four keys. Values are normalized (lowercased, stripped, runs of spaces or hyphens become `_`); a value outside the closed list is wrong. Implementation: [shagym/scoring.py](shagym/scoring.py).
+- **Per-example score:** s_i = ¼ Σ_k 1[ŷ_ik = y_ik] over the four fields. An invalid output scores 0 on every field. An output is valid when its first JSON object parses and contains all four keys. Values are normalized (lowercased, stripped, runs of spaces or hyphens become `_`); a value outside the closed list is wrong. Implementation: [fsk/scoring.py](fsk/scoring.py).
 - **Primary metric:** average field exact match, mean_i s_i.
 - **Secondary metrics:**
   - valid-JSON rate p and accuracy among valid outputs c, so that mean s = p·c;
