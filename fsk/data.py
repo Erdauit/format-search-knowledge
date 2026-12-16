@@ -21,6 +21,9 @@ RAW = DATA / "raw"
 
 # Seed for splitting and shuffling the evaluation sets.
 SEED = 20261212
+# The test set never has fewer complaints than this; validation gets the rest, up to VAL_MAX.
+MIN_TEST = 150
+VAL_MAX = 60
 
 # Columns of a collection file data/raw/inbox*.xlsx (or .csv): one complaint per row.
 INBOX_COLUMNS = ["text", "source_type", "source_ref", "author", "raw_file", "collected_at", "notes"]
@@ -369,6 +372,19 @@ def split_by_group(rows, val_size, seed=SEED, forced_val=()):
 
 FROZEN_TAG = "test-frozen"
 
+
+
+def split_keeping_test(rows, seed=SEED, forced_val=(), min_test=MIN_TEST, val_max=VAL_MAX):
+    """split_by_group with the validation size chosen so that test keeps at least
+    min_test rows: validation aims at min(val_max, n - min_test) rows and shrinks
+    until the test set is large enough. Returns (test, val, target), or a test set
+    below min_test when even the forced rows leave too few."""
+    target = max(0, min(val_max, len(rows) - min_test))
+    for size in range(target, -1, -1):
+        test, val = split_by_group(rows, size, seed, forced_val=forced_val)
+        if len(test) >= min_test:
+            return test, val, size
+    return test, val, 0
 
 def git(*args):
     """Output of a git command run in the repository, or None if it fails."""

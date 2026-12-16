@@ -7,7 +7,7 @@ from fsk.annotation import (
     cohen_kappa, final_labels, merged, pick_calibration, read_annotations, rules_lines,
     write_annotation_file,
 )
-from fsk.data import read_table, split_by_group, write_xlsx
+from fsk.data import read_table, split_by_group, split_keeping_test, write_xlsx
 
 KEPT = {"keep": "yes", "language": "ru", "main_language": "", "product": "shoes",
         "problem_type": "wrong_item", "customer_request": "replacement", "ambiguous": "false", "notes": ""}
@@ -114,6 +114,20 @@ class AdjudicationTest(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertEqual(labels["k2"]["problem_type"], "late")
 
+    def test_model_opens_disputes_but_people_decide(self):
+        people_agree = {"annotator_1": {"k1": dict(KEPT), "k2": dict(KEPT)},
+                        "annotator_2": {"k1": dict(KEPT)},
+                        "annotator_claude": {"k1": dict(KEPT, problem_type="late", ambiguous="true"),
+                                             "k2": dict(KEPT)}}
+        rows = adjudication_rows(people_agree, {})
+        self.assertEqual([r["key"] for r in rows], ["k1"])  # k2 has one person only
+        self.assertEqual(rows[0]["problem_type?"], "late | wrong_item")
+        self.assertEqual(rows[0]["ambiguous"], "false")      # the model's doubt does not count
+        labels, problems = final_labels(people_agree, {})
+        self.assertEqual((labels, len(problems)), ({}, 1))
+        labels, _ = merged([dict(KEPT), dict(KEPT, product="clothing")], people=[True, True])
+        self.assertEqual(labels["ambiguous"], "true")        # people differing still does
+
     def test_final_labels_are_validated(self):
         annotations = {"a": {"k1": dict(KEPT, product="")}, "b": {"k1": dict(KEPT, product="")}}
         labels, problems = final_labels(annotations, {})
@@ -128,6 +142,26 @@ class CalibrationSplitTest(unittest.TestCase):
             test, val = split_by_group(rows, 10, seed=seed, forced_val=["k7", "k30"])
             self.assertTrue({"k6", "k7", "k30", "k31"} <= {r["key"] for r in val})
             self.assertFalse({r["author_group"] for r in test} & {r["author_group"] for r in val})
+
+
+class SizedSplitTest(unittest.TestCase):
+    def rows(self, n):
+        return [{"key": f"k{i}", "author_group": f"g{i // 2}", "language": "ru" if i % 3 else "kk"}
+                for i in range(n)]
+
+    def test_validation_gets_only_what_test_does_not_need(self):
+        for n in (170, 201, 230):
+            test, val, size = split_keeping_test(self.rows(n), seed=3, forced_val=["k0", "k9"],
+                                                 min_test=150, val_max=60)
+            self.assertGreaterEqual(len(test), 150)
+            self.assertLessEqual(size, min(60, n - 150))
+            self.assertEqual(len(test) + len(val), n)
+            self.assertTrue({"k0", "k1", "k8", "k9"} <= {r["key"] for r in val})
+
+    def test_too_few_rows(self):
+        test, val, size = split_keeping_test(self.rows(155), forced_val=[f"k{i}" for i in range(20)],
+                                             min_test=150)
+        self.assertLess(len(test), 150)
 
 
 if __name__ == "__main__":

@@ -17,12 +17,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from fsk.data import (  # noqa: E402
-    CONTAIN, DATA, EVAL_SOURCES, FROZEN_TAG, MIN_CONTAIN, NEAR_DUP, PUBLIC_COLUMNS, TRAIN_EXTRA_COLUMNS, git,
+    CONTAIN, DATA, EVAL_SOURCES, FROZEN_TAG, MIN_CONTAIN, MIN_TEST, NEAR_DUP, PUBLIC_COLUMNS, TRAIN_EXTRA_COLUMNS, git,
     has_kazakh_letters, label_errors, near_duplicates, read_csv, redact, test_is_frozen,
 )
 from fsk.schema import FIELDS  # noqa: E402
 
-MIN_TEST = 150
 SPLITS = {"test": "t", "val": "v", "train": "tr"}
 ID_DIGITS = {"test": 4, "val": 4, "train": 5}
 

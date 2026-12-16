@@ -19,8 +19,10 @@ saying who gave which. Fill the empty fields there. Running agree again keeps
 what you have filled.
 
 apply writes the labels into labeling.xlsx, for complaints labeled by at least
-two annotators whose keep is still empty there. It writes nothing while a
-disputed complaint is not settled or a label is invalid.
+two people whose keep is still empty there. It writes nothing while a
+disputed complaint is not settled or a label is invalid. A model annotator
+(annotator_claude*.xlsx) can open a dispute, but it is not one of the two people,
+and its doubts do not make a complaint ambiguous.
 """
 import argparse
 import shutil

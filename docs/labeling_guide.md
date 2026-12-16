@@ -16,7 +16,12 @@ These rules are frozen together with the test set. A rule may be clarified befor
 - complaints about product quality with no delivery problem ("broke after a month");
 - complaints about an app or website itself;
 - positive reviews;
-- posts whose problem is visible only in an attached photo or video ("пришло вот это 🤡"): the model reads text only.
+- posts whose problem is visible only in an attached photo or video ("пришло вот это 🤡"): the model reads text only;
+- purchases made in a shop, with no delivery;
+- food complaints only about taste or cooking (burnt, undercooked, not tasty, a small portion);
+- posts by someone the order or parcel does not belong to: staff of a shop, pickup point or courier service writing about their work, or someone who received another person's parcel.
+
+**Whose complaint.** The author is the buyer, the recipient or the sender of the goods. A seller who sent a parcel through a delivery service is a sender; a seller who got a wrong item back is a recipient.
 
 ## Posts and chats
 
@@ -31,9 +36,10 @@ These rules are frozen together with the test set. A rule may be clarified befor
 - Decided by language, not by alphabet: Kazakh written in Latin letters is `kk`.
 - `mixed` when the second language contributes a whole phrase or at least two content words.
 - Established loanwords do not count: телефон, курьер, интернет, ноутбук. The list is kept below and only grows.
-- Colloquial insertions do count: заказ, вообще, короче.
+- Russian words with a common Kazakh equivalent do count: заказ (тапсырыс), доставка, продавец, поддержка, уже, вообще, короче.
+- One counting word, even repeated, leaves the text `kk`.
 
-Loanwords that do not make a text `mixed`: телефон, курьер, интернет, ноутбук.
+Loanwords that do not make a text `mixed`: телефон, курьер, интернет, ноутбук, район.
 
 ### `main_language`: `kk`, `ru` (only when `language = mixed`)
 
@@ -43,6 +49,7 @@ The language of most content words. On a tie, the language of the first sentence
 
 - Priority when several apply: `damaged` > `wrong_item` > `late`. The state of the goods matters more than the delay.
 - Goods that do not work on arrival are `damaged`, whatever the cause.
+- Food that is spoiled, crushed, spilled, melted or thawed on arrival is `damaged`.
 - Only the packaging is damaged and the goods are intact: not `damaged`.
 - Incomplete set, wrong size, colour or model: `wrong_item`.
 - Never delivered: `late`.
@@ -60,6 +67,9 @@ The language of most content words. On a tie, the language of the first sentence
 | `other` | an explicit request that fits none of the above |
 
 Only an explicitly stated request counts. If there are several, the first one in the text wins.
+
+- A request the author reports having made, or reports was refused, counts: "оформила возврат", "потребовала деньги", "отказали в обмене".
+- Only requests to the seller, shop or delivery service count. Questions and calls to other readers ("у кого так же?", "что делать?", "требуйте деньги назад") are `none`.
 
 ### `product`
 
@@ -79,7 +89,7 @@ Only an explicitly stated request counts. If there are several, the first one in
 | `other` | goods that are named but belong to none of the categories |
 | `unknown` | the goods are not named: "посылка", "заказ", "тапсырыс" |
 
-A category is set only if the goods themselves, or a part that points to one category, are named.
+A category is set only if the goods themselves, or a part that points to one category, are named. A seller of one category names it too: an order from KFC or Яндекс Еда is `food`, from a flower shop `other`. Marketplaces and post services (Kaspi, Wildberries, Ozon, Казпочта, CDEK) name no category: `unknown`.
 
 ### `ambiguous`: `true`, `false`
 
@@ -125,6 +135,7 @@ Every candidate is labeled by two annotators independently; a third may join. `s
 - **Calibration.** The first 20 complaints are the same in every file. After them the annotators compare labels and talk; a rule that needed clarifying is added here and to the change log. Calibration complaints go to the validation set (`split.py` reads their keys from `raw/annotation/calibration.txt`) and are left out of the agreement figures.
 - **Agreement.** For all other complaints, `scripts/annotation.py agree` reports, per field and per pair of annotators, the share of equal labels and Cohen's κ. `keep` is compared on every complaint both labeled, the other fields on complaints both kept, `main_language` on complaints both marked `mixed`. This goes into the report. It shows where the task itself is ambiguous and sets a ceiling on achievable accuracy.
 - **Adjudication.** Complaints with any difference go to `raw/annotation/adjudication.xlsx`, which shows the values given without saying who gave which. The first annotator settles them; the settled label is the gold label. `ambiguous` is `true` when an annotator marked it or the annotators differed on any label; the adjudicator may change it.
+- **Model annotator.** One more set of labels comes from Claude (Anthropic, `claude-opus-5-5`), in `raw/annotation/annotator_claude.xlsx`. It was made by fresh model sessions that read only this guide, the Russian summary, the label lists and the texts, not the screening notes. Its agreement with each person is reported apart from the agreement between the people, and the headline κ is the one between people. A complaint on which it differs from the people goes to adjudication like any other difference, so the model can open a dispute but never settles one. Every gold label is a person's decision, and a complaint needs two people's labels to get one. The model's own doubts do not make a complaint `ambiguous`; only the people's doubts and disagreements do. The people do not open the model's file before they have finished their own. Gold labels a model helped to check may share some of the evaluated models' blind spots, and the report says so.
 - `scripts/annotation.py apply` writes agreed and settled labels into `raw/labeling.xlsx`.
 - No test or validation complaint ever becomes a training or few-shot example.
 
@@ -136,3 +147,5 @@ Every candidate is labeled by two annotators independently; a third may join. `s
 | 2026-12-16 | Added `[CARD]`, `[URL]`, `[EMAIL]`; @nicknames become `[NAME]` | found by the regex masking in `scripts/prepare.py` |
 | 2026-12-16 | Rules for posts and chats; photo-only complaints excluded; company handles kept | Threads became the main public source |
 | 2026-12-16 | Every candidate labeled by two annotators, with a calibration round and blind adjudication, instead of relabeling 30 complaints; Russian summary for annotators | labels from more than one person; κ on the whole set instead of 30 complaints |
+| 2026-12-16 | A model annotator (Claude) labels every candidate too; it can open a dispute, a person settles it | a third label before a third person is found |
+| 2026-12-16 | Clarified: reported requests count, requests to other readers do not; whose complaint is in scope; shop purchases and taste-only food complaints out; spoiled food is `damaged`; one-category sellers name the product; which Russian words make a text `mixed` | gaps found by the model annotator before the people's calibration round |

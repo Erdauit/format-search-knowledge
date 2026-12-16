@@ -31,6 +31,14 @@ WIDTHS = {STAGE: 11, "text": 80, "keep": 7, "main_language": 9, "ambiguous": 9, 
 # Fields whose agreement is reported. ambiguous is the annotator's own doubt, not a label.
 AGREEMENT_FIELDS = ["keep", "language", "main_language", "product", "problem_type", "customer_request"]
 ALTERNATIVES = " | "
+# Files of model annotators start with this. A model's labels can open a dispute,
+# but a person settles it: its own doubts do not make a complaint ambiguous, and a
+# complaint needs two people's labels to get a gold label.
+MODEL_PREFIX = "annotator_claude"
+
+
+def is_person(name):
+    return not name.startswith(MODEL_PREFIX)
 
 
 # --- files for annotators ----------------------------------------------------
@@ -151,18 +159,13 @@ def agreement(annotations, keys):
     return out
 
 
-def merged(rows):
-    """One complaint's labels from several annotators' rows.
-
-    Returns (labels, disputed): agreed values, alternatives joined by ALTERNATIVES
-    where they differ, and whether anything differs. Fields that do not apply
-    (labels of a complaint set aside, main_language of a complaint not mixed) are
-    empty. ambiguous is true when anyone marked it or anything differs.
-    """
-    labels, disputed = {}, False
+def _combine(rows):
+    """Agreed values of the label fields, alternatives where rows differ, and
+    whether anything differs."""
+    labels = {}
     keeps = {r["keep"] for r in rows}
     labels["keep"] = keeps.pop() if len(keeps) == 1 else ALTERNATIVES.join(sorted(keeps))
-    disputed = "|" in labels["keep"]
+    disputed = ALTERNATIVES in labels["keep"]
     kept = [r for r in rows if r["keep"] == "yes"]
     for field in LABELS[1:-1]:
         if labels["keep"] == "no":
@@ -179,8 +182,24 @@ def merged(rows):
         else:
             labels[field] = ALTERNATIVES.join(sorted(v or "(empty)" for v in values))
             disputed = True
-    any_doubt = any(r.get("ambiguous") == "true" for r in kept)
-    labels["ambiguous"] = "" if labels["keep"] == "no" else ("true" if any_doubt or disputed else "false")
+    return labels, disputed
+
+
+def merged(rows, people=None):
+    """One complaint's labels from several annotators' rows.
+
+    Returns (labels, disputed): agreed values, alternatives joined by ALTERNATIVES
+    where they differ, and whether anything differs. Fields that do not apply
+    (labels of a complaint set aside, main_language of a complaint not mixed) are
+    empty. people says which rows are a person's (default: all). ambiguous is true
+    when a person marked it or the people differ; a model's doubt does not count.
+    """
+    people = [True] * len(rows) if people is None else people
+    labels, disputed = _combine(rows)
+    persons = [r for r, p in zip(rows, people) if p]
+    people_differ = _combine(persons)[1] if persons else disputed
+    any_doubt = any(r.get("ambiguous") == "true" for r in persons if r["keep"] == "yes")
+    labels["ambiguous"] = "" if labels["keep"] == "no" else ("true" if any_doubt or people_differ else "false")
     notes = []
     for r in rows:
         if r.get("notes") and r["notes"] not in notes:
@@ -189,19 +208,25 @@ def merged(rows):
     return labels, disputed
 
 
+def _rows_of(annotations, key):
+    """One complaint's rows from every annotator who labeled it, and which are people's."""
+    names = [n for n in sorted(annotations) if key in annotations[n]]
+    return [annotations[n][key] for n in names], [is_person(n) for n in names]
+
+
 def adjudication_rows(annotations, texts, previous=None):
-    """Rows of the adjudication sheet: every complaint labeled by at least two
-    annotators on which they differ. A field in dispute is left empty and its
+    """Rows of the adjudication sheet: every complaint labeled by at least two people
+    on which the annotators differ. A field in dispute is left empty and its
     alternatives go to the column '<field>?'. Values already filled in an earlier
     version of the sheet (previous: {key: row}) are kept."""
     previous = previous or {}
     keys = sorted({k for a in annotations.values() for k in a})
     out = []
     for key in keys:
-        rows = [a[key] for a in annotations.values() if key in a]
-        if len(rows) < 2:
+        rows, people = _rows_of(annotations, key)
+        if sum(people) < 2:
             continue
-        labels, disputed = merged(rows)
+        labels, disputed = merged(rows, people)
         if not disputed:
             continue
         row = {"text": texts.get(key, ""), "key": key}
@@ -223,7 +248,7 @@ def adjudication_columns():
 
 
 def final_labels(annotations, adjudicated):
-    """{key: labels} for complaints labeled by at least two annotators.
+    """{key: labels} for complaints labeled by at least two people.
 
     Agreed complaints take the agreed labels; disputed ones take the row of the
     adjudication sheet (adjudicated: {key: row}). Returns (labels, problems):
@@ -232,10 +257,10 @@ def final_labels(annotations, adjudicated):
     out, problems = {}, []
     keys = sorted({k for a in annotations.values() for k in a})
     for key in keys:
-        rows = [a[key] for a in annotations.values() if key in a]
-        if len(rows) < 2:
+        rows, people = _rows_of(annotations, key)
+        if sum(people) < 2:
             continue
-        labels, disputed = merged(rows)
+        labels, disputed = merged(rows, people)
         if disputed:
             if key not in adjudicated:
                 problems.append(f"{key}: disputed, but not in the adjudication sheet")
