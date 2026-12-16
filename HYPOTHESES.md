@@ -160,7 +160,8 @@ At least one of these will be reported, whatever the outcome:
 
 ## 8. Deviations
 
-None yet.
+- **H7 corpus (2026-12-16).** H7 uses the FLORES-200 release (NLLB, `devtest`, 1012 sentence pairs; CC BY-SA 4.0), the same corpus H6(a) names, instead of FLORES+. FLORES+ continues the same sentences with corrections but is gated behind accepting terms on Hugging Face. Decided before the full H7 run.
+- **H7 measurement details, fixed before the full run (2026-12-16).** These specify the plan and do not change a hypothesis. Each sentence follows the same prefix `<|im_start|>user\n`, as a complaint does in the real prompt, and every statistic uses the sentence's own tokens only. KL uses the positions whose input and target are both sentence tokens, with both output layers in float32. Its numerical floor is the KL between two bf16 runs that differ only in batch size, and the NLL of the true next token is reported beside it. Why the prefix: in a trial run on the first 24 pairs, the first sentence token sat at position 0, where Qwen puts its attention-sink activations, and shorter Russian sentences gave that token more weight. That trial and a second one on 64 pairs only tested the script. Both showed a larger KL for Kazakh, with and without the prefix.
 
 ## References these hypotheses build on
 

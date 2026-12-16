@@ -23,3 +23,6 @@ __pycache__/
 
 # Experiment trackers
 wandb/
+
+# Public corpora downloaded by scripts (FLORES-200 for H6 and H7)
+data/external/
