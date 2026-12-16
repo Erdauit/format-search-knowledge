@@ -48,6 +48,13 @@ Their scores split every model's error into four parts:
 
 So we can ask more than "is LoRA better?" We can ask *which kind* of error each adaptation removes, and whether it removes the same kind in Kazakh as in Russian.
 
+## Inside the weights
+
+Two further questions look at the weights themselves (H7 and H8 in [HYPOTHESES.md](HYPOTHESES.md)):
+
+- **Where does 4-bit damage land?** On parallel Kazakh–Russian sentences, we measure how much of the NF4 quantization error each language's activations actually feel, layer by layer. We bound how much of it a rank-r adapter could ever repair (Eckart–Young), and compare that bound with what QLoRA repairs in practice.
+- **Is few-shot an implicit LoRA?** Context in a transformer block equals a rank-1 change of the MLP weights (Dherin et al., 2025). We compare the subspace of these implicit updates with the update LoRA learns.
+
 ## Setups compared
 
 | Setup | What is adapted | "Seeds" |
@@ -83,7 +90,7 @@ data/{test,val,train}/   datasets (data/raw/ stays local and is never committed)
 configs/                 one config per reported run
 runs/experiment_log.csv  every run, including failed ones
 predictions/             saved predictions behind every reported number
-scripts/                 entry points: training, inference, evaluation
+scripts/                 entry points: data collection and checks, training, inference, evaluation
 ```
 
 ## Status
@@ -111,7 +118,7 @@ The exact command for every reported number will be listed here, together with s
 
 ## Privacy
 
-No names, phone numbers, addresses, order numbers or faces enter the repository. They are replaced with `[NAME]`, `[PHONE]`, `[ADDRESS]` and `[ORDER_ID]`. Raw originals stay outside the repository; only their SHA-256 hashes are committed.
+No names, phone numbers, addresses, order numbers or faces enter the repository. They are replaced with `[NAME]`, `[PHONE]`, `[ADDRESS]`, `[ORDER_ID]` and similar placeholders ([labeling guide](docs/labeling_guide.md)). Raw originals stay outside the repository; only their SHA-256 hashes are committed.
 
 ## AI use
 

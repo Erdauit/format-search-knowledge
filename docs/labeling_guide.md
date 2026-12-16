@@ -15,7 +15,14 @@ These rules are frozen together with the test set. A rule may be clarified befor
 - complaints only about service (a rude courier, slow support);
 - complaints about product quality with no delivery problem ("broke after a month");
 - complaints about an app or website itself;
-- positive reviews.
+- positive reviews;
+- posts whose problem is visible only in an attached photo or video ("пришло вот это 🤡"): the model reads text only.
+
+## Posts and chats
+
+- **What the text is.** The author's own words only. When the author continues in a thread or in several messages in a row, their posts up to the first reply by someone else are joined, separated by a line break. Replies by others and by the company are not part of the text.
+- **Company handles** (`@qazpost`) stay in the text; personal @nicknames become `[NAME]`.
+- **One author, several posts about different orders**: separate complaints, but the same `author_group`.
 
 ## Fields
 
@@ -102,15 +109,30 @@ These examples are illustrative. The Kazakh phrases still need a check by a nati
 | Phone numbers | `[PHONE]` |
 | Addresses | `[ADDRESS]` |
 | Order and tracking numbers | `[ORDER_ID]` |
+| Bank card numbers | `[CARD]` |
+| Links | `[URL]` |
+| Email addresses | `[EMAIL]` |
+| Personal @nicknames (company handles stay) | `[NAME]` |
 
+- `scripts/prepare.py` replaces phone, order, tracking and card numbers, links, emails and personal @nicknames by regex; handles of known companies (list `BRANDS` in `fsk/data.py`) stay. Names and addresses written as words are replaced by hand, in the labeling sheet.
 - Screenshots with faces or nicknames never enter the repository.
+- The `notes` column is published with the data: no personal details there either.
 
-## Agreement check
+## Double annotation and agreement
 
-30 complaints are relabeled blind, at least two days after the first pass or by a second person who only reads this guide. Agreement per field (Cohen's κ) goes into the report. It shows where the task itself is ambiguous and sets a ceiling on achievable accuracy.
+Every candidate is labeled by two annotators independently; a third may join. `scripts/annotation.py make` gives each a file of their own with the text and empty label columns only: no language hint, no screening decision, nobody else's labels. The rules are on the file's second sheet, a Russian summary of this guide ([labeling_rules_ru.md](labeling_rules_ru.md)); where they differ, this guide wins. Annotators do not use chatbots and do not discuss labels until they have finished.
+
+- **Calibration.** The first 20 complaints are the same in every file. After them the annotators compare labels and talk; a rule that needed clarifying is added here and to the change log. Calibration complaints go to the validation set (`split.py` reads their keys from `raw/annotation/calibration.txt`) and are left out of the agreement figures.
+- **Agreement.** For all other complaints, `scripts/annotation.py agree` reports, per field and per pair of annotators, the share of equal labels and Cohen's κ. `keep` is compared on every complaint both labeled, the other fields on complaints both kept, `main_language` on complaints both marked `mixed`. This goes into the report. It shows where the task itself is ambiguous and sets a ceiling on achievable accuracy.
+- **Adjudication.** Complaints with any difference go to `raw/annotation/adjudication.xlsx`, which shows the values given without saying who gave which. The first annotator settles them; the settled label is the gold label. `ambiguous` is `true` when an annotator marked it or the annotators differed on any label; the adjudicator may change it.
+- `scripts/annotation.py apply` writes agreed and settled labels into `raw/labeling.xlsx`.
+- No test or validation complaint ever becomes a training or few-shot example.
 
 ## Change log
 
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-12 | First version, from the project plan; added `main_language` and `ambiguous`, category table for `product` | needed for the reply-language rule and the clear/ambiguous split |
+| 2026-12-16 | Added `[CARD]`, `[URL]`, `[EMAIL]`; @nicknames become `[NAME]` | found by the regex masking in `scripts/prepare.py` |
+| 2026-12-16 | Rules for posts and chats; photo-only complaints excluded; company handles kept | Threads became the main public source |
+| 2026-12-16 | Every candidate labeled by two annotators, with a calibration round and blind adjudication, instead of relabeling 30 complaints; Russian summary for annotators | labels from more than one person; κ on the whole set instead of 30 complaints |

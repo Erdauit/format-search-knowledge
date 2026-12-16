@@ -1,0 +1,4 @@
+# Data files keep LF line endings on every platform, so their bytes and hashes
+# do not depend on the machine that checked them out.
+*.csv text eol=lf
+*.jsonl text eol=lf

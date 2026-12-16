@@ -12,4 +12,6 @@ numpy
 pandas
 scipy
 matplotlib
-datasketch
+# data collection and the labeling sheet
+openpyxl
+telethon

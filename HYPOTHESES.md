@@ -13,6 +13,8 @@ Sub-questions:
 - **RQ3. Decoding instead of training.** What does grammar-constrained decoding cost or gain? How much of LoRA's advantage can exact decoding over the 819 valid answers recover with no training at all?
 - **RQ4. 4-bit at small scale.** What do NF4 base weights cost at 1.5B parameters in quality, memory and time, compared with what the arithmetic predicts?
 - **RQ5. Compute economics.** After how many requests does training pay for itself? Does the higher token count of Kazakh text change that?
+- **RQ6. Where 4-bit damage lands.** Is the NF4 quantization error, as the model's own activations feel it, larger for Kazakh than for Russian? In which layers? How much of it can a rank-r adapter repair, in theory and in practice?
+- **RQ7. Is few-shot an implicit LoRA?** Do the weight updates implied by the few-shot exemplars point in the same directions as the updates LoRA learns?
 
 ## 2. Setups
 
@@ -82,7 +84,7 @@ Individual terms can be negative. For example, s_cd − s_free < 0 is the "const
 
 ## 4. Hypotheses
 
-H1 is the confirmatory hypothesis. H2–H6 are preregistered but exploratory: they are reported with confidence intervals and without a claim of correction for multiple comparisons.
+H1 is the confirmatory hypothesis. H2–H8 are preregistered but exploratory: they are reported with confidence intervals and without a claim of correction for multiple comparisons.
 
 **H1. Main comparison.** LoRA (chosen setup, `free` decoder) beats few-shot (`free` decoder) on average field exact match.
 *Supported if* the 95% paired bootstrap CI of Δ = mean(s_LoRA) − mean(s_FS) lies above 0.
@@ -108,6 +110,17 @@ G = (s_FS,mbr − s_FS,free) / (s_LoRA,free − s_FS,free) ≥ 1/3.
 (b) Within the test set, tokens per word is negatively associated with the few-shot score s_i (slope < 0), replicating the token-tax finding (Lundin et al., 2026) at the level of single examples.
 (c) The break-even point measured in GPU time is more than 3× later than the one computed from FLOPs. Prefilling the exemplars is compute-bound and fast, while latency is dominated by memory-bound decoding. Definitions: [docs/compute.md](docs/compute.md).
 
+**H7. Where 4-bit damage lands.** Measured on parallel sentences, so that only the language changes: FLORES+ (kaz_Cyrl and rus_Cyrl), or KazParC if FLORES+ is not available. Never on test or validation complaints. For every linear layer, E = W − Q_NF4(W) is the quantization error, and x is the layer's input on a given text.
+(a) *End to end.* The per-sentence sum of KL(p_bf16 ‖ p_NF4) over next-token distributions is larger for a Kazakh sentence than for its Russian translation.
+*Supported if* the paired bootstrap CI of the difference lies above 0. Per-token KL is reported too, because Kazakh needs more tokens for the same content.
+(b) *By layer.* For each of the 196 linear layers, ρ = mean over tokens of ‖E·x‖ / ‖W·x‖, separately per language, with paired CIs. This is an exploratory map of where the gap appears.
+(c) *Mechanism.* Two published accounts disagree: heavy activation tails (outliers) versus distributed low-magnitude representations. NF4 uses no calibration data, so calibration cannot explain a gap here. If Kazakh has heavier per-channel tails (max|x| / rms) together with larger ρ, that supports the outlier account; larger ρ with equal or lighter tails favours the other one.
+(d) *Repair bound.* With X the stacked inputs of a layer, the activation-weighted error is ‖X·Eᵀ‖²_F. The smallest error left after the best rank-r correction Δ is Σ_{i>r} σᵢ²(X·Eᵀ) (Eckart–Young). So f_r = Σ_{i≤r} σᵢ² / Σ_i σᵢ² is the largest share of the damage a rank-r adapter could remove. We report f_8 and f_32 per layer and language, and predict f_r is higher in layers with massive outlier channels. The trained adapters' actual repair is 1 − ‖X·(ΔW_Q − ΔW_L − E)ᵀ‖² / ‖X·Eᵀ‖², where ΔW_Q and ΔW_L are the QLoRA and LoRA updates. It is compared with the same quantity with ΔW_Q − ΔW_L replaced by the difference of two LoRA seeds.
+(e) *Link to behaviour.* The per-language QLoRA − LoRA accuracy gap on the test set (H5a) has the same sign as the KL gap in (a). Descriptive.
+
+**H8. Is few-shot an implicit LoRA?** Dherin et al. (2025) show that adding context to a transformer block equals a rank-1 change of the MLP's input matrix: W·(a + δ) = (W + W·δ·aᵀ / ‖a‖²)·a. Here a is the MLP input at a token without the exemplars, and a + δ is the same input with them. For each layer and for `gate_proj` and `up_proj`, we stack these implicit rank-1 updates over the answer tokens of validation complaints (teacher-forced with the gold answer). We then compare their top-r singular subspaces with those of the LoRA update B·A of the same matrix, by principal angles: overlap = ‖U_ICLᵀ·U_LoRA‖²_F / r.
+*Prediction:* the overlap exceeds the random-subspace baseline r/d in at least some layers, and is higher for Russian than for Kazakh complaints. This is exploratory and high-risk, and it is reported whatever the outcome.
+
 ## 5. Analysis plan
 
 - **One test evaluation.** All setups × all decoders × all seeds run in a single pass, after the configs are frozen and a final addendum to this file is committed. Every prediction is saved under `predictions/`.
@@ -115,9 +128,10 @@ G = (s_FS,mbr − s_FS,free) / (s_LoRA,free − s_FS,free) ≥ 1/3.
 - **Robustness.** A two-level bootstrap: resample complaints, and within each iteration resample each setup's three seeds with replacement.
 - **Subgroups.** The same bootstrap within language (kk, ru, mixed), problem type, and clear versus ambiguous complaints.
 - **Ratios.** G (H4) and the error shares (H2) get bootstrap CIs; a ratio is interpreted only if the CI of its denominator excludes 0.
-- **Label agreement.** 30 complaints are relabeled blind, at least two days later or by a second person; Cohen's κ is reported per field.
+- **Label agreement.** Every complaint is labeled by two annotators independently, after a 20-complaint calibration round whose complaints go to validation. Cohen's κ is reported per field on all other complaints. Disagreements are settled by the first annotator without seeing who gave which label ([labeling guide](docs/labeling_guide.md#double-annotation-and-agreement)).
 - **Expected precision.** The CI half-width is about 1.96 · sd(d) / √n. sd(d) is estimated on validation and written into the final addendum before the test evaluation.
 - **No exclusions after freezing.** A labeling error found after the test is frozen is described in the error analysis, not fixed.
+- **Weight-level analyses.** H7 uses only the parallel corpus and H8 only validation complaints, so both may run before the single test evaluation. Only H7(e) touches test results.
 
 ## 6. Predictions from arithmetic
 
@@ -160,3 +174,5 @@ Verify every number in the original paper before citing it in the report.
 - Chavan (2026). Constrained Decoding Eliminates Structural Failures in Small LLMs but Reveals a Scale-Dependent Semantic Gap. arXiv:2609.23742.
 - Lundin et al. (2026). The Token Tax: Systematic Bias in Multilingual Tokenization.
 - Marchisio et al. (2024). How Does Quantization Affect Multilingual LLMs? (to verify)
+- Dherin et al. (2025). Learning without training: The implicit dynamics of in-context learning. arXiv:2507.16003.
+- Eckart & Young (1936). The approximation of one matrix by another of lower rank.
