@@ -1,0 +1,10 @@
+{
+  "batch_size": 8,
+  "epochs": 2,
+  "max_length": 1536,
+  "warmup_ratio": 0.05,
+  "weight_decay": 0.0,
+  "max_grad_norm": 1.0,
+  "lora_dropout": 0.05,
+  "gradient_checkpointing": true
+}
