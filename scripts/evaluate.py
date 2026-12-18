@@ -4,7 +4,7 @@
   python scripts/evaluate.py --setup lora --adapter checkpoints/lora_r8_lr0.0001_s0 --split val
   python scripts/evaluate.py --setup qlora --adapter checkpoints/qlora_r8_lr0.0001_s0 --split val
 
-Few-shot exemplars come from the training pool (data/train/train.csv), seeded by
+Few-shot exemplars come from the synthetic training pool (data/train/train.csv), seeded by
 --seed; for the smoke set they come from the smoke file, never the row itself.
 
 The test set is refused until it is frozen (tag test-frozen) and the plan is
@@ -28,6 +28,7 @@ from fsk.decode import AnswerSpace, decode_all  # noqa: E402
 from fsk.model import MODEL, REVISION, load_for_eval, load_tokenizer  # noqa: E402
 from fsk.prompt import INSTRUCTION_VERSION, prompt_ids, sample_exemplars  # noqa: E402
 from fsk.schema import FIELDS  # noqa: E402
+from fsk.tracking import MODES, Tracker  # noqa: E402
 from fsk.scoring import field_hallucinations, field_hits, in_schema, score  # noqa: E402
 
 PREREGISTERED_TAG = "preregistered"
@@ -142,6 +143,11 @@ def main(args):
         "instruction_version": INSTRUCTION_VERSION, "date": time.strftime("%Y-%m-%d %H:%M"),
     }
     (out / f"{name}.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    tracker = Tracker(args.wandb, name, group=f"eval_{args.split}", job_type="eval", directory=ROOT,
+                      config={k: v for k, v in summary.items() if k not in ("decoders", "name")})
+    tracker.summary({"decoders": summary["decoders"], "mean_exemplar_tokens": summary["mean_exemplar_tokens"],
+                     "peak_memory_gb": summary["peak_memory_gb"], "seconds": summary["seconds"]})
+    tracker.finish()
     for d, s in summary["decoders"].items():
         print(f"{d:<9} score {s['mean_score']:.3f}  valid {s['valid_rate']:.2f}")
     print(f"-> {out / name}.*")
@@ -161,4 +167,6 @@ if __name__ == "__main__":
     parser.add_argument("--limit", type=int)
     parser.add_argument("--name")
     parser.add_argument("--out", default=str(ROOT / "predictions"))
+    parser.add_argument("--wandb", choices=MODES, default="auto",
+                        help="the summary (numbers only) to Weights & Biases; auto: online if logged in, else offline")
     main(parser.parse_args())

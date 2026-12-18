@@ -111,6 +111,14 @@ class TokenizerTest(unittest.TestCase):
                 head = self.tok(canonical(answer) + ANSWER_SEP, add_special_tokens=False)["input_ids"]
                 self.assertEqual(full[:len(head)], head, reply)
 
+    def test_monitor_answer_is_the_head_of_the_training_example(self):
+        from fsk.train import encode_answer, encode_example
+        row = dict(all_answers()[5], text="Заказ келмеді", reference_reply="Кешірім сұраймыз.")
+        prompt, answer = encode_answer(self.tok, row)
+        prompt_t, target_t = encode_example(self.tok, row, 4096)
+        self.assertEqual(prompt, prompt_t)
+        self.assertEqual(target_t[:len(answer)], answer)
+
     def test_prompt_ends_where_the_answer_starts(self):
         from fsk.prompt import prompt_ids
         ids = prompt_ids(self.tok, "текст")

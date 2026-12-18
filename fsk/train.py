@@ -13,7 +13,8 @@ import math
 import torch
 import torch.nn.functional as F
 
-from .prompt import prompt_ids, target
+from .prompt import ANSWER_SEP, prompt_ids, target
+from .schema import FIELDS, canonical
 
 LORA_TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
 
@@ -42,6 +43,39 @@ def summed_target_loss(model, prompt, answer):
     logits = target_logits(model, prompt, answer)
     labels = torch.tensor(answer, device=logits.device)
     return F.cross_entropy(logits.float(), labels, reduction="sum")
+
+
+def encode_answer(tokenizer, row):
+    """(prompt ids, answer ids) with only the JSON line and the blank line as the answer: the part
+    every labeled complaint has, validation complaints included (they have no reference reply).
+    These answer tokens are a prefix of the training target's tokens."""
+    prompt = prompt_ids(tokenizer, row["text"])
+    answer = tokenizer(canonical({k: row[k] for k in FIELDS}) + ANSWER_SEP, add_special_tokens=False)["input_ids"]
+    return prompt, answer
+
+
+def language_group(row):
+    """kk or ru by main language, as in the analysis plan: mixed goes by its main_language."""
+    if row["language"] == "mixed":
+        return row.get("main_language") or "ru"
+    return row["language"]
+
+
+@torch.no_grad()
+def answer_loss(model, items):
+    """Mean -log p per answer token over (prompt, answer, group) items: {"all": .., "kk": .., "ru": ..}.
+    For watching a run only; the number of steps is fixed and never chosen from this."""
+    was_training = model.training
+    model.eval()
+    sums, counts = {}, {}
+    for prompt, answer, group in items:
+        value = float(summed_target_loss(model, prompt, answer))
+        for key in ("all", group):
+            sums[key] = sums.get(key, 0.0) + value
+            counts[key] = counts.get(key, 0) + len(answer)
+    if was_training:
+        model.train()
+    return {key: sums[key] / counts[key] for key in sums}
 
 
 def step_count(n_examples, epochs, batch_size):

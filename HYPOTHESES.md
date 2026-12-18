@@ -28,7 +28,7 @@ Sub-questions:
 ### Few-shot (FS)
 
 - k ∈ {3, 5}, chosen on validation.
-- The three "seeds" are three exemplar sets drawn from the training pool with seeds 0, 1, 2. Each set contains at least one Kazakh, one Russian and one mixed example. Exemplars never come from validation or test.
+- The three "seeds" are three exemplar sets drawn from the synthetic training pool with seeds 0, 1, 2. Each set contains at least one Kazakh, one Russian and one mixed example. Exemplars never come from validation or test, and never from KazSAnDRA: its labels are a model's, often ambiguous, and it has no Russian.
 
 ### LoRA
 
@@ -39,7 +39,8 @@ Sub-questions:
 
   L(θ) = −(1/|T|) · Σ_{t ∈ T} log p_θ(y_t | x, y_<t),  where T is the set of target positions.
 
-- Every LoRA and QLoRA run uses the same number of optimizer steps. AdamW with a cosine schedule and 5% warm-up. Batch size, epochs and maximum length are fixed in `configs/` before the final runs.
+- **Training pool**, chosen on validation after r and η: the 720 synthetic complaints alone, or together with the 151 KazSAnDRA marketplace reviews (real Kazakh text, labels and replies by a model; [docs/kazsandra_labeling.md](docs/kazsandra_labeling.md)). One extra run (seed 0) with the chosen r and η; the same criterion as for r and η. The joint pool is chosen only if it scores higher; on a tie the synthetic pool stays. The Kazakh-group scores of both runs are reported as well, descriptively. QLoRA uses the chosen pool.
+- Every LoRA and QLoRA run uses the same number of optimizer steps, 180 (two epochs of the synthetic pool), whichever pool it trains on, so pools are compared at equal compute. AdamW with a cosine schedule and 5% warm-up. Batch size, steps and maximum length are fixed in `configs/` before the final runs.
 - Final runs use seeds 0, 1, 2.
 
 ### QLoRA
