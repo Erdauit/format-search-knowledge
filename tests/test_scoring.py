@@ -6,7 +6,11 @@ import unittest
 
 from fsk.schema import ALLOWED, FIELDS, all_answers, canonical, check_gold
 from fsk.scoring import (
+    degenerate_reply,
+    expected_reply_language,
     field_hallucinations,
+    kazakh_word_share,
+    reply_language,
     in_schema,
     parse_output,
     score,
@@ -130,6 +134,37 @@ class HallucinationTests(unittest.TestCase):
         gold = {**GOLD, "product": "unknown"}
         self.assertEqual(field_hallucinations({**GOLD, "product": None}, gold), [])
         self.assertEqual(field_hallucinations(None, gold), [])
+
+
+class ReplyLanguageTests(unittest.TestCase):
+    def test_russian_reply(self):
+        self.assertEqual(kazakh_word_share(REPLY), 0)
+        self.assertEqual(reply_language(REPLY), "ru")
+
+    def test_kazakh_reply_with_a_russian_loanword(self):
+        text = "Сәлеметсіз бе! Кешіріңіз, заказ кешікті. Біз мәселені тексереміз."
+        self.assertEqual(reply_language(text), "kk")
+
+    def test_one_kazakh_word_in_a_russian_reply_is_russian(self):
+        text = "Здравствуйте! Приносим извинения за задержку, мы проверим ваш заказ. Рақмет!"
+        self.assertEqual(reply_language(text), "ru")
+
+    def test_no_cyrillic(self):
+        self.assertIsNone(reply_language("Sorry for the delay, 123"))
+        self.assertIsNone(reply_language(""))
+
+    def test_expected_language_of_mixed_is_its_main_language(self):
+        self.assertEqual(expected_reply_language({"language": "mixed", "main_language": "kk"}), "kk")
+        self.assertEqual(expected_reply_language({"language": "ru", "main_language": ""}), "ru")
+
+
+class DegenerateReplyTests(unittest.TestCase):
+    def test_a_loop_is_degenerate(self):
+        self.assertTrue(degenerate_reply("Біздің өзіміздің " * 15))
+
+    def test_a_normal_reply_is_not(self):
+        self.assertFalse(degenerate_reply(REPLY + " Мы передали информацию продавцу, он свяжется с вами в течение дня."))
+        self.assertFalse(degenerate_reply("да да да"))   # too short to judge
 
 
 class SchemaFileTests(unittest.TestCase):

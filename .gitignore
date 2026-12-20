@@ -27,9 +27,22 @@ wandb/
 # Public corpora downloaded by scripts (FLORES-200 for H6 and H7)
 data/external/
 
-# The repository holds code only: data, documents, results and the paper stay local.
-data/
-docs/
-runs/
-predictions/
+# The paper, the report and every PDF stay local (they are submitted separately).
 paper/
+*.pdf
+
+# Data: the labeled test and validation sets and the training pools are public;
+# raw collected posts and downloaded corpora stay local.
+data/raw/
+data/external/
+data/train/synthetic/
+data/train/kazsandra/
+# Documents: the labeling guide, the hallucination rubric and the data sources are public.
+docs/labeling_rules_ru.md
+# Results: records and predictions are public; large per-sentence tensors stay local.
+runs/*.pt
+!predictions/*.pt
+
+# Local only
+.claude/
+DSSC5113*.md

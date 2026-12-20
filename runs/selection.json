@@ -1,0 +1,31 @@
+{
+  "rule": "mean field exact match of the free decoder on validation; ties to the smaller k, r, lr, the synthetic pool, sum",
+  "validation_free_score": {
+    "lora_r8_lr0.0001_s0": 0.7111111111111111,
+    "lora_r8_lr0.0003_s0": 0.7555555555555555,
+    "lora_r32_lr0.0001_s0": 0.7555555555555555,
+    "lora_r32_lr0.0003_s0": 0.7777777777777778,
+    "lora_r32_lr0.0003_s0_syn+kz": 0.7888888888888889,
+    "fs_k3_s0": 0.5555555555555556,
+    "fs_k3_s1": 0.5611111111111111,
+    "fs_k3_s2": 0.5555555555555556,
+    "fs_k5_s0": 0.5388888888888889,
+    "fs_k5_s1": 0.5555555555555556,
+    "fs_k5_s2": 0.5722222222222222
+  },
+  "few_shot_mean_over_seeds": {
+    "3": 0.5574074074074075,
+    "5": 0.5555555555555556
+  },
+  "map_normalization_scores": {
+    "map": 0.6166666666666667,
+    "map_mean": 0.6125
+  },
+  "chosen": {
+    "k": 3,
+    "rank": 32,
+    "lr": 0.0003,
+    "pool": "synthetic+kazsandra",
+    "map_decoder": "map"
+  }
+}

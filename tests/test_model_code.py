@@ -139,3 +139,36 @@ class TokenizerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ModelChoiceTest(unittest.TestCase):
+    """FSK_MODEL picks the model; the default is the preregistered one and keeps the old run names."""
+
+    def load(self, value):
+        import importlib
+        import os
+        import fsk.model
+        old = os.environ.pop("FSK_MODEL", None)
+        try:
+            if value is not None:
+                os.environ["FSK_MODEL"] = value
+            return importlib.reload(fsk.model)
+        finally:
+            os.environ.pop("FSK_MODEL", None)
+            if old is not None:
+                os.environ["FSK_MODEL"] = old
+
+    def tearDown(self):
+        self.load(None)
+
+    def test_default_is_the_preregistered_model(self):
+        m = self.load(None)
+        self.assertEqual((m.MODEL, m.TAG), ("Qwen/Qwen2.5-1.5B-Instruct", ""))
+
+    def test_other_sizes_get_their_own_names(self):
+        m = self.load("0.5b")
+        self.assertEqual((m.MODEL, m.TAG), ("Qwen/Qwen2.5-0.5B-Instruct", "0.5b_"))
+
+    def test_unknown_size_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.load("7b")

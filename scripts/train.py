@@ -33,7 +33,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from fsk.data import DATA, ROOT, read_csv  # noqa: E402
-from fsk.model import MODEL, REVISION, load_base, load_tokenizer  # noqa: E402
+from fsk.model import MODEL, REVISION, TAG, load_base, load_tokenizer  # noqa: E402
 from fsk.prompt import INSTRUCTION_VERSION  # noqa: E402
 from fsk.tracking import MODES, Tracker  # noqa: E402
 from fsk.train import LORA_TARGETS, answer_loss, batches, encode_answer, encode_example, language_group, summed_target_loss  # noqa: E402
@@ -55,7 +55,7 @@ def main(args):
     from transformers import get_cosine_schedule_with_warmup
 
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
-    name = args.name or f"{args.setup}_r{args.rank}_lr{args.lr:g}_s{args.seed}{pool_suffix(args.train)}"
+    name = args.name or f"{TAG}{args.setup}_r{args.rank}_lr{args.lr:g}_s{args.seed}{pool_suffix(args.train)}"
     torch.manual_seed(args.seed)
 
     tokenizer = load_tokenizer()

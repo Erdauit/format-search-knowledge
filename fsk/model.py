@@ -1,8 +1,21 @@
 """Loading the base model in bf16 or NF4, with or without a LoRA adapter."""
+import json
+import os
+from pathlib import Path
+
 import torch
 
-MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
-REVISION = "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"  # the weights every run uses
+# The environment variable FSK_MODEL picks the model; every preregistered run uses 1.5b.
+# 0.5b is the exploratory size check after the test (same tokenizer and chat template).
+MODELS = {
+    "1.5b": ("Qwen/Qwen2.5-1.5B-Instruct", "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"),
+    "0.5b": ("Qwen/Qwen2.5-0.5B-Instruct", "7ae557604adf67be50417f59c2c2f167def9a775"),
+}
+SIZE = os.environ.get("FSK_MODEL", "1.5b")
+if SIZE not in MODELS:
+    raise ValueError(f"FSK_MODEL={SIZE!r}; known: {', '.join(MODELS)}")
+MODEL, REVISION = MODELS[SIZE]
+TAG = "" if SIZE == "1.5b" else f"{SIZE}_"  # run names of any other model start with it
 
 
 def nf4_config():
@@ -31,5 +44,11 @@ def load_for_eval(setup, adapter=None, dtype=torch.bfloat16):
         from peft import PeftModel
         if not adapter:
             raise ValueError(f"{setup} needs an adapter")
+        if not Path(adapter).exists():  # a Hugging Face repository id: download the adapter once
+            from huggingface_hub import snapshot_download
+            adapter = snapshot_download(adapter)
+        base = json.loads((Path(adapter) / "adapter_config.json").read_text(encoding="utf-8"))["base_model_name_or_path"]
+        if base != MODEL:
+            raise ValueError(f"{adapter} was trained on {base}, not {MODEL}; set FSK_MODEL")
         model = PeftModel.from_pretrained(model, adapter)
     return model.eval()

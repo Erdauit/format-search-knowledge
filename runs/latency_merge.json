@@ -1,0 +1,23 @@
+{
+  "adapter": "checkpoints/lora_r32_lr0.0003_s0_syn+kz",
+  "k": 3,
+  "n": 45,
+  "fs": {
+    "request_s_median": 2.59968200000003,
+    "ms_per_token_median": 34.30577272748841,
+    "new_tokens_median": 75,
+    "prompt_tokens_median": 1361
+  },
+  "lora_unmerged": {
+    "request_s_median": 4.538386399974115,
+    "ms_per_token_median": 60.137864515831275,
+    "new_tokens_median": 76,
+    "prompt_tokens_median": 614
+  },
+  "lora_merged": {
+    "request_s_median": 2.404632700025104,
+    "ms_per_token_median": 31.373294231553487,
+    "new_tokens_median": 77,
+    "prompt_tokens_median": 614
+  }
+}

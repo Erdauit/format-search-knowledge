@@ -74,3 +74,40 @@ def field_hallucinations(answer, gold):
         k for k, empty in NOT_STATED.items()
         if gold[k] == empty and answer[k] is not None and answer[k] != empty
     ]
+
+
+KAZAKH_LETTERS = set("әғқңөұүһіӘҒҚҢӨҰҮҺІ")
+_WORD = re.compile(r"[^\W\d_]+")
+
+
+def kazakh_word_share(text):
+    """Share of Cyrillic words with a letter that Kazakh has and Russian lacks, or None
+    if the text has no Cyrillic word."""
+    words = [w for w in _WORD.findall(text or "") if re.search(r"[\u0400-\u04FF]", w)]
+    if not words:
+        return None
+    return sum(any(c in KAZAKH_LETTERS for c in w) for w in words) / len(words)
+
+
+def reply_language(text, threshold=0.25):
+    """kk or ru by the share of Kazakh-letter words; None without Cyrillic words.
+
+    On validation replies the share is bimodal: 0 for Russian replies and above 0.6
+    for Kazakh ones, so any threshold between them gives the same answer."""
+    share = kazakh_word_share(text)
+    if share is None:
+        return None
+    return "kk" if share >= threshold else "ru"
+
+
+def expected_reply_language(gold):
+    """The language a reply should use: the complaint's, or its main language if mixed."""
+    if gold["language"] == "mixed":
+        return gold.get("main_language") or "ru"
+    return gold["language"]
+
+
+def degenerate_reply(text, min_words=20, max_distinct=0.5):
+    """A reply stuck in a loop: at least min_words words, under max_distinct of them distinct."""
+    words = [w.lower() for w in _WORD.findall(text or "")]
+    return len(words) >= min_words and len(set(words)) / len(words) < max_distinct

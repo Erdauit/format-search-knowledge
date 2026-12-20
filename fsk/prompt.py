@@ -79,18 +79,19 @@ def target(row):
     return canonical({k: row[k] for k in FIELDS}) + ANSWER_SEP + row["reference_reply"].strip()
 
 
-def messages(text, exemplars=()):
-    """Chat messages for one complaint; exemplars are labeled rows with a reference_reply."""
-    out = [{"role": "system", "content": INSTRUCTION}]
+def messages(text, exemplars=(), instruction=INSTRUCTION):
+    """Chat messages for one complaint; exemplars are labeled rows with a reference_reply.
+    Every run uses INSTRUCTION; another instruction is only for live changes in the demo."""
+    out = [{"role": "system", "content": instruction}]
     for ex in exemplars:
         out += [{"role": "user", "content": ex["text"]}, {"role": "assistant", "content": target(ex)}]
     out.append({"role": "user", "content": text})
     return out
 
 
-def prompt_ids(tokenizer, text, exemplars=()):
+def prompt_ids(tokenizer, text, exemplars=(), instruction=INSTRUCTION):
     """Token ids of the prompt, ending where the model starts its answer."""
-    return tokenizer.apply_chat_template(messages(text, exemplars), add_generation_prompt=True,
+    return tokenizer.apply_chat_template(messages(text, exemplars, instruction), add_generation_prompt=True,
                                          tokenize=True, return_dict=False)
 
 

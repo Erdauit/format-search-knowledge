@@ -78,6 +78,87 @@ def tokens_per_word(tokenizer, text):
     return len(tokenizer(text, add_special_tokens=False)["input_ids"]) / max(1, words(text))
 
 
+# Exploratory checks, added after the test (reported as such; not in the preregistration).
+
+def regression_ci(y, x, controls=(), resamples=RESAMPLES, seed=BOOTSTRAP_SEED, groups=None):
+    """Least-squares coefficient of x in y ~ x + controls + 1, with its bootstrap interval.
+    groups: optional (n,) array of cluster labels; whole clusters are resampled (e.g. sentence pairs)."""
+    y, x = np.asarray(y, float), np.asarray(x, float)
+    design = np.column_stack([x, *[np.asarray(c, float) for c in controls], np.ones_like(x)])
+    fit = lambda rows: np.linalg.lstsq(design[rows], y[rows], rcond=None)[0][0]
+    rng = np.random.default_rng(seed)
+    if groups is None:
+        draws = (rng.integers(0, len(y), len(y)) for _ in range(resamples))
+    else:
+        labels, inverse = np.unique(groups, return_inverse=True)
+        members = [np.flatnonzero(inverse == k) for k in range(len(labels))]
+        draws = (np.concatenate([members[k] for k in rng.integers(0, len(labels), len(labels))])
+                 for _ in range(resamples))
+    samples = np.array([fit(rows) for rows in draws])
+    lo, hi = np.percentile(samples, [2.5, 97.5])
+    return {"estimate": float(fit(np.arange(len(y)))), "ci95": [float(lo), float(hi)]}
+
+
+def seed_pair_deltas(runs_a, runs_b, decoder, ids):
+    """(len(runs_b), len(runs_a)) matrix: mean score of run a minus mean score of run b, for every pair."""
+    mean = lambda run: np.mean([run[decoder][i]["score"] for i in ids])
+    return np.array([[mean(a) - mean(b) for a in runs_a] for b in runs_b])
+
+
+def two_level_ci(runs_a, runs_b, decoder, ids, resamples=RESAMPLES, seed=BOOTSTRAP_SEED):
+    """Mean score of setup a minus setup b. Each resample draws complaints with replacement and,
+    within it, each setup's seeds with replacement (HYPOTHESES.md, section 5, robustness)."""
+    A = np.array([[run[decoder][i]["score"] for i in ids] for run in runs_a])
+    B = np.array([[run[decoder][i]["score"] for i in ids] for run in runs_b])
+    rng = np.random.default_rng(seed)
+    samples = np.empty(resamples)
+    for t in range(resamples):
+        rows = rng.integers(0, len(ids), len(ids))
+        seeds_b = rng.integers(0, len(B), len(B))
+        seeds_a = rng.integers(0, len(A), len(A))
+        samples[t] = A[seeds_a][:, rows].mean() - B[seeds_b][:, rows].mean()
+    lo, hi = np.percentile(samples, [2.5, 97.5])
+    return {"estimate": float(A.mean() - B.mean()), "ci95": [float(lo), float(hi)]}
+
+
+def answer_distribution(logprobs):
+    """q = softmax over the closed answer space, row by row, from log p(y | x): (n, |Y|)."""
+    lp = np.asarray(logprobs, float)
+    q = np.exp(lp - lp.max(axis=1, keepdims=True))
+    return q / q.sum(axis=1, keepdims=True)
+
+
+def answer_stats(logprobs, gold_rows, answers, fields, ks=(1, 5, 20)):
+    """Per complaint, from log p over the answer space: entropy of q (nats), the largest q,
+    the rank and q of the gold answer, the mean largest field marginal (the confidence of MBR),
+    and the best field score among the K most probable answers (an oracle reranker)."""
+    q = answer_distribution(logprobs)
+    values = {f: np.array([a[f] for a in answers]) for f in fields}
+    out = {k: [] for k in ("entropy", "max_q", "gold_rank", "gold_q", "mbr_confidence",
+                           *[f"oracle_top{k}" for k in ks])}
+    for qi, row in zip(q, gold_rows):
+        field_score = np.mean([values[f] == row[f] for f in fields], axis=0)
+        if field_score.max() < 1:
+            raise ValueError(f"gold answer of {row.get('id')} is not in the answer space")
+        gold = int(np.argmax(field_score))
+        order = np.argsort(-qi, kind="stable")
+        out["entropy"].append(float(-(qi * np.log(np.clip(qi, 1e-300, None))).sum()))
+        out["max_q"].append(float(qi.max()))
+        out["gold_rank"].append(int(np.flatnonzero(order == gold)[0]) + 1)
+        out["gold_q"].append(float(qi[gold]))
+        out["mbr_confidence"].append(float(np.mean([max(qi[values[f] == v].sum() for v in set(values[f]))
+                                                    for f in fields])))
+        for k in ks:
+            out[f"oracle_top{k}"].append(float(field_score[order[:k]].max()))
+    return {k: np.array(v) for k, v in out.items()}
+
+
+def kl_rows(logprobs_a, logprobs_b):
+    """KL(q_a || q_b) for each complaint, where q is the softmax over the answer space."""
+    qa, qb = answer_distribution(logprobs_a), answer_distribution(logprobs_b)
+    return (qa * (np.log(np.clip(qa, 1e-300, None)) - np.log(np.clip(qb, 1e-300, None)))).sum(axis=1)
+
+
 def analyze(setups, gold, groups, map_decoder="map", tokenizer=None):
     """Every preregistered statistic that the predictions allow.
 
@@ -141,3 +222,40 @@ def analyze(setups, gold, groups, map_decoder="map", tokenizer=None):
         out["H6b"] = {"slope_fs_score_on_tokens_per_word": slope_ci(tpw, s("fs", "free", ids)),
                       "mean_tokens_per_word": {g: float(np.mean([tpw[ids.index(i)] for i in v])) for g, v in groups.items()}}
     return out
+
+
+ERROR_CAUSES = ("outside the closed list", "asserts a value the text does not state", "misses a value the text states",
+                "wrong product or request", "defect read as delay", "delay read as defect", "damaged vs wrong item",
+                "mixed vs one language", "kk vs ru")
+
+
+def error_cause(field, gold, pred):
+    """The cause of one wrong field, from the gold and the predicted value (pred None: invalid answer)."""
+    from .schema import ALLOWED, NOT_STATED
+    if pred is None or pred not in ALLOWED[field]:
+        return "outside the closed list"
+    if field in NOT_STATED:
+        if gold == NOT_STATED[field]:
+            return "asserts a value the text does not state"
+        if pred == NOT_STATED[field]:
+            return "misses a value the text states"
+        return "wrong product or request"
+    if field == "problem_type":
+        if pred == "late":
+            return "defect read as delay"
+        return "delay read as defect" if gold == "late" else "damaged vs wrong item"
+    return "mixed vs one language" if "mixed" in (gold, pred) else "kk vs ru"
+
+
+def error_causes(runs, gold, ids, decoder="free"):
+    """{cause: wrong fields per run}, averaged over runs, for the complaints in ids."""
+    from .schema import FIELDS
+    counts = dict.fromkeys(ERROR_CAUSES, 0)
+    for run in runs:
+        for i in ids:
+            answer = run[decoder][i]["answer"]
+            for f in FIELDS:
+                pred = answer.get(f) if answer else None
+                if pred != gold[i][f]:
+                    counts[error_cause(f, gold[i][f], pred)] += 1
+    return {k: v / len(runs) for k, v in counts.items()}

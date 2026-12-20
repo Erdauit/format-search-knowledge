@@ -1,0 +1,14 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "gpu": "NVIDIA GeForce RTX 4060 Ti",
+  "torch": "2.11.0+cu128",
+  "date": "2026-12-16",
+  "bf16_gb": 3.087,
+  "params": 1543714304,
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "lora_r8": 9232384,
+  "lora_r32": 36929536,
+  "nf4_gb": 1.153,
+  "ratio": 2.677,
+  "nf4_embeddings_dtype": "torch.bfloat16"
+}

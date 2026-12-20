@@ -1,0 +1,90 @@
+{
+  "name": "fs_k5_s0_val",
+  "setup": "fs",
+  "split": "val",
+  "k": 5,
+  "seed": 0,
+  "adapter": null,
+  "dtype": "bf16",
+  "batch_size": 16,
+  "n": 45,
+  "decoders": {
+    "free": {
+      "n": 45,
+      "mean_score": 0.5388888888888889,
+      "valid_rate": 1.0,
+      "accuracy_among_valid": 0.5388888888888889,
+      "in_schema_rate": 0.9555555555555556,
+      "field_accuracy": {
+        "product": 0.4888888888888889,
+        "problem_type": 0.6666666666666666,
+        "customer_request": 0.5111111111111111,
+        "language": 0.4888888888888889
+      },
+      "latency_median_s": 2.5432418499840423,
+      "latency_p90_s": 5.602115700021386
+    },
+    "cd": {
+      "n": 45,
+      "mean_score": 0.5444444444444444,
+      "valid_rate": 1.0,
+      "accuracy_among_valid": 0.5444444444444444,
+      "in_schema_rate": 1,
+      "field_accuracy": {
+        "product": 0.5333333333333333,
+        "problem_type": 0.6444444444444445,
+        "customer_request": 0.5111111111111111,
+        "language": 0.4888888888888889
+      }
+    },
+    "map": {
+      "n": 45,
+      "mean_score": 0.5611111111111111,
+      "valid_rate": 1.0,
+      "accuracy_among_valid": 0.5611111111111111,
+      "in_schema_rate": 1,
+      "field_accuracy": {
+        "product": 0.4888888888888889,
+        "problem_type": 0.7333333333333333,
+        "customer_request": 0.4666666666666667,
+        "language": 0.5555555555555556
+      },
+      "mean_deficit": 0.2050533935530966
+    },
+    "map_mean": {
+      "n": 45,
+      "mean_score": 0.5611111111111111,
+      "valid_rate": 1.0,
+      "accuracy_among_valid": 0.5611111111111111,
+      "in_schema_rate": 1,
+      "field_accuracy": {
+        "product": 0.4888888888888889,
+        "problem_type": 0.7333333333333333,
+        "customer_request": 0.4666666666666667,
+        "language": 0.5555555555555556
+      },
+      "mean_deficit": 0.2050533935530966
+    },
+    "mbr": {
+      "n": 45,
+      "mean_score": 0.6055555555555555,
+      "valid_rate": 1.0,
+      "accuracy_among_valid": 0.6055555555555555,
+      "in_schema_rate": 1,
+      "field_accuracy": {
+        "product": 0.5111111111111111,
+        "problem_type": 0.7333333333333333,
+        "customer_request": 0.5777777777777777,
+        "language": 0.6
+      },
+      "mean_deficit": 0.2050533935530966
+    }
+  },
+  "mean_exemplar_tokens": 1096,
+  "peak_memory_gb": 4.61,
+  "seconds": 501.3,
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "instruction_version": "v1",
+  "date": "2026-12-20 07:56"
+}

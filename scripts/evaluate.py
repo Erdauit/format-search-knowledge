@@ -25,7 +25,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from fsk.data import DATA, FROZEN_TAG, ROOT, git, read_csv  # noqa: E402
 from fsk.decode import AnswerSpace, decode_all  # noqa: E402
-from fsk.model import MODEL, REVISION, load_for_eval, load_tokenizer  # noqa: E402
+from fsk.model import MODEL, REVISION, TAG, load_for_eval, load_tokenizer  # noqa: E402
 from fsk.prompt import INSTRUCTION_VERSION, prompt_ids, sample_exemplars  # noqa: E402
 from fsk.schema import FIELDS  # noqa: E402
 from fsk.tracking import MODES, Tracker  # noqa: E402
@@ -104,7 +104,7 @@ def main(args):
         for row in rows[:WARMUP]:
             decode_all(model, tokenizer, prompt_for(row)[0], space, {"free"})
 
-    name = args.name or (f"{args.setup}_k{args.k}_s{args.seed}" if args.setup == "fs"
+    name = args.name or (f"{TAG}{args.setup}_k{args.k}_s{args.seed}" if args.setup == "fs"
                          else Path(args.adapter).name) + f"_{args.split}"
     records, logprobs, delta_l = [], [], []
     start = time.perf_counter()

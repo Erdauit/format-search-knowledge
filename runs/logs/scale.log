@@ -1,0 +1,288 @@
+>> train.py --setup lora --rank 32 --lr 0.0003 --seed 0 --train C:\Users\Admin\Desktop\DL_Final_project\data\train\train.csv C:\Users\Admin\Desktop\DL_Final_project\data\train\kazsandra.csv
+monitor: answer loss on 45 complaints of C:\Users\Admin\Desktop\DL_Final_project\data\val\val.csv every 30 steps
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   1%|1         | 4/290 [00:00<00:07, 37.85it/s]Loading weights:  39%|###8      | 112/290 [00:00<00:00, 626.76it/s]Loading weights:  76%|#######5  | 219/290 [00:00<00:00, 823.13it/s]Loading weights: 100%|##########| 290/290 [00:00<00:00, 759.27it/s]
+W1220 18:42:20.090000 44524 torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from C:\Users\Admin\_netrc.
+wandb: Currently logged in as: erdauttorehan (erdauttorehan-kazakh-british-technical-university) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.1
+wandb: Run data is saved locally in C:\Users\Admin\Desktop\DL_Final_project\wandb\run-20261220_184225-w9p5ve3i
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run 0.5b_lora_r32_lr0.0003_s0_syn+kz
+wandb:  View project at https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge
+wandb:  View run at https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/w9p5ve3i
+wandb online: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/w9p5ve3i
+step 0/180  monitor answer loss all 0.8946  ru 0.8638  kk 0.9418
+step 10/180  loss 0.9054  lr 3.00e-04  grad norm 2.618
+step 20/180  loss 0.7166  lr 2.97e-04  grad norm 1.820
+step 30/180  loss 0.6825  lr 2.90e-04  grad norm 1.632
+step 30/180  monitor answer loss all 0.1799  ru 0.1300  kk 0.2561
+step 40/180  loss 0.5126  lr 2.78e-04  grad norm 1.375
+step 50/180  loss 0.5893  lr 2.61e-04  grad norm 1.425
+step 60/180  loss 0.5391  lr 2.41e-04  grad norm 1.247
+step 60/180  monitor answer loss all 0.1428  ru 0.1261  kk 0.1684
+step 70/180  loss 0.4673  lr 2.18e-04  grad norm 1.432
+step 80/180  loss 0.4913  lr 1.92e-04  grad norm 1.273
+step 90/180  loss 0.4499  lr 1.65e-04  grad norm 1.205
+step 90/180  monitor answer loss all 0.1355  ru 0.1165  kk 0.1647
+step 100/180  loss 0.4077  lr 1.38e-04  grad norm 1.196
+step 110/180  loss 0.4195  lr 1.11e-04  grad norm 0.996
+step 120/180  loss 0.3503  lr 8.47e-05  grad norm 1.116
+step 120/180  monitor answer loss all 0.1133  ru 0.1090  kk 0.1200
+step 130/180  loss 0.1822  lr 6.12e-05  grad norm 0.850
+step 140/180  loss 0.2778  lr 4.06e-05  grad norm 1.157
+step 150/180  loss 0.3589  lr 2.37e-05  grad norm 1.299
+step 150/180  monitor answer loss all 0.1266  ru 0.1111  kk 0.1504
+step 160/180  loss 0.2664  lr 1.10e-05  grad norm 1.109
+step 170/180  loss 0.2362  lr 3.05e-06  grad norm 0.916
+step 180/180  loss 0.2827  lr 2.53e-08  grad norm 1.007
+step 180/180  monitor answer loss all 0.1174  ru 0.1098  kk 0.1291
+wandb: updating run metadata
+wandb: uploading wandb-summary.json; uploading config.yaml
+wandb: uploading history steps 178-180, summary
+wandb: 
+wandb: Run summary:
+wandb:  final_loss_mean_last10 0.2457
+wandb:           gpu/memory_gb 1.22074
+wandb:      gpu/peak_memory_gb 1.63418
+wandb: monitor/answer_loss_all 0.11743
+wandb:  monitor/answer_loss_kk 0.12906
+wandb:  monitor/answer_loss_ru 0.10982
+wandb:          peak_memory_gb 1.634
+wandb:                 seconds 418.1
+wandb:        seconds_per_step 2.323
+wandb:        tokens_processed 964558
+wandb:                      +6 ...
+wandb: 
+wandb:  View run 0.5b_lora_r32_lr0.0003_s0_syn+kz at: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/w9p5ve3i
+wandb:  View project at: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge
+wandb: Synced 4 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: .\wandb\run-20261220_184225-w9p5ve3i\logs
+180 steps in 418 s, peak memory 1.634 GB -> C:\Users\Admin\Desktop\DL_Final_project\checkpoints\0.5b_lora_r32_lr0.0003_s0_syn+kz, C:\Users\Admin\Desktop\DL_Final_project\runs\train\0.5b_lora_r32_lr0.0003_s0_syn+kz.json
+>> train.py --setup qlora --rank 32 --lr 0.0003 --seed 0 --train C:\Users\Admin\Desktop\DL_Final_project\data\train\train.csv C:\Users\Admin\Desktop\DL_Final_project\data\train\kazsandra.csv
+W1220 18:50:02.735000 34880 torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+monitor: answer loss on 45 complaints of C:\Users\Admin\Desktop\DL_Final_project\data\val\val.csv every 30 steps
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<01:11,  4.02it/s]Loading weights:   5%|5         | 15/290 [00:00<00:05, 52.24it/s]Loading weights:  18%|#7        | 52/290 [00:00<00:01, 157.30it/s]Loading weights:  32%|###2      | 93/290 [00:00<00:00, 238.15it/s]Loading weights:  47%|####6     | 135/290 [00:00<00:00, 294.76it/s]Loading weights:  60%|#####9    | 173/290 [00:00<00:00, 318.29it/s]Loading weights:  76%|#######5  | 219/290 [00:00<00:00, 360.11it/s]Loading weights:  89%|########8 | 258/290 [00:00<00:00, 368.84it/s]Loading weights: 100%|##########| 290/290 [00:01<00:00, 283.01it/s]
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from C:\Users\Admin\_netrc.
+wandb: Currently logged in as: erdauttorehan (erdauttorehan-kazakh-british-technical-university) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: setting up run g3iwqhae
+wandb: Tracking run with wandb version 0.31.1
+wandb: Run data is saved locally in C:\Users\Admin\Desktop\DL_Final_project\wandb\run-20261220_185009-g3iwqhae
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run 0.5b_qlora_r32_lr0.0003_s0_syn+kz
+wandb:  View project at https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge
+wandb:  View run at https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/g3iwqhae
+wandb online: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/g3iwqhae
+step 0/180  monitor answer loss all 0.8164  ru 0.7662  kk 0.8932
+step 10/180  loss 0.9522  lr 3.00e-04  grad norm 2.573
+step 20/180  loss 0.7309  lr 2.97e-04  grad norm 1.859
+step 30/180  loss 0.6955  lr 2.90e-04  grad norm 1.680
+step 30/180  monitor answer loss all 0.2065  ru 0.1621  kk 0.2745
+step 40/180  loss 0.5112  lr 2.78e-04  grad norm 1.321
+step 50/180  loss 0.6156  lr 2.61e-04  grad norm 1.420
+step 60/180  loss 0.5568  lr 2.41e-04  grad norm 1.377
+step 60/180  monitor answer loss all 0.1553  ru 0.1448  kk 0.1713
+step 70/180  loss 0.4540  lr 2.18e-04  grad norm 1.309
+step 80/180  loss 0.4903  lr 1.92e-04  grad norm 1.248
+step 90/180  loss 0.4660  lr 1.65e-04  grad norm 1.385
+step 90/180  monitor answer loss all 0.1259  ru 0.0916  kk 0.1784
+step 100/180  loss 0.4193  lr 1.38e-04  grad norm 1.118
+step 110/180  loss 0.4109  lr 1.11e-04  grad norm 1.028
+step 120/180  loss 0.3802  lr 8.47e-05  grad norm 1.355
+step 120/180  monitor answer loss all 0.1065  ru 0.0869  kk 0.1366
+step 130/180  loss 0.1920  lr 6.12e-05  grad norm 0.975
+step 140/180  loss 0.2900  lr 4.06e-05  grad norm 1.149
+step 150/180  loss 0.3827  lr 2.37e-05  grad norm 1.321
+step 150/180  monitor answer loss all 0.1028  ru 0.0854  kk 0.1293
+step 160/180  loss 0.2719  lr 1.10e-05  grad norm 1.092
+step 170/180  loss 0.2540  lr 3.05e-06  grad norm 1.066
+step 180/180  loss 0.2902  lr 2.53e-08  grad norm 1.060
+step 180/180  monitor answer loss all 0.0989  ru 0.0828  kk 0.1237
+wandb: updating run metadata
+wandb: uploading config.yaml; uploading wandb-summary.json
+wandb: 
+wandb: Run summary:
+wandb:  final_loss_mean_last10 0.25318
+wandb:           gpu/memory_gb 0.69034
+wandb:      gpu/peak_memory_gb 1.10508
+wandb: monitor/answer_loss_all 0.09894
+wandb:  monitor/answer_loss_kk 0.12372
+wandb:  monitor/answer_loss_ru 0.08275
+wandb:          peak_memory_gb 1.105
+wandb:                 seconds 479.7
+wandb:        seconds_per_step 2.665
+wandb:        tokens_processed 964558
+wandb:                      +6 ...
+wandb: 
+wandb:  View run 0.5b_qlora_r32_lr0.0003_s0_syn+kz at: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/g3iwqhae
+wandb:  View project at: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge
+wandb: Synced 4 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: .\wandb\run-20261220_185009-g3iwqhae\logs
+180 steps in 480 s, peak memory 1.105 GB -> C:\Users\Admin\Desktop\DL_Final_project\checkpoints\0.5b_qlora_r32_lr0.0003_s0_syn+kz, C:\Users\Admin\Desktop\DL_Final_project\runs\train\0.5b_qlora_r32_lr0.0003_s0_syn+kz.json
+>> evaluate.py --setup fs --k 3 --seed 0 --split test
+C:\Users\Admin\Desktop\DL_Final_project\fsk\decode.py:77: FutureWarning: Decorating classes is deprecated and will be disabled in future versions. You should only decorate functions or methods. To preserve the current behavior of class decoration, you can directly decorate the `__init__` method and nothing else.
+  @torch.no_grad()
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<01:07,  4.30it/s]Loading weights:  13%|#2        | 37/290 [00:00<00:01, 139.51it/s]Loading weights:  24%|##4       | 71/290 [00:00<00:01, 209.51it/s]Loading weights:  44%|####4     | 129/290 [00:00<00:00, 327.26it/s]Loading weights:  58%|#####7    | 168/290 [00:00<00:00, 343.48it/s]Loading weights:  71%|#######1  | 206/290 [00:00<00:00, 336.10it/s]Loading weights:  84%|########4 | 244/290 [00:00<00:00, 344.00it/s]Loading weights:  97%|#########6| 281/290 [00:00<00:00, 343.00it/s]Loading weights: 100%|##########| 290/290 [00:00<00:00, 295.17it/s]
+[transformers] The following generation flags are not valid and may be ignored: ['temperature', 'top_p', 'top_k']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+10/150 complaints, 67 s
+20/150 complaints, 136 s
+30/150 complaints, 202 s
+40/150 complaints, 283 s
+50/150 complaints, 353 s
+60/150 complaints, 428 s
+70/150 complaints, 497 s
+80/150 complaints, 562 s
+90/150 complaints, 635 s
+100/150 complaints, 708 s
+110/150 complaints, 765 s
+120/150 complaints, 832 s
+130/150 complaints, 919 s
+140/150 complaints, 981 s
+150/150 complaints, 1044 s
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from C:\Users\Admin\_netrc.
+wandb: Currently logged in as: erdauttorehan (erdauttorehan-kazakh-british-technical-university) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.1
+wandb: Run data is saved locally in C:\Users\Admin\Desktop\DL_Final_project\wandb\run-20261220_191626-esc0zpg4
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run 0.5b_fs_k3_s0_test
+wandb:  View project at https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge
+wandb:  View run at https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/esc0zpg4
+wandb online: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/esc0zpg4
+wandb: updating run metadata; uploading summary
+wandb: uploading wandb-metadata.json; uploading requirements.txt; uploading wandb-summary.json; uploading config.yaml
+wandb: 
+wandb: Run summary:
+wandb:            decoders/cd/accuracy_among_valid 0.495
+wandb: decoders/cd/field_accuracy/customer_request 0.43333
+wandb:         decoders/cd/field_accuracy/language 0.58667
+wandb:     decoders/cd/field_accuracy/problem_type 0.54667
+wandb:          decoders/cd/field_accuracy/product 0.41333
+wandb:                  decoders/cd/in_schema_rate 1
+wandb:                      decoders/cd/mean_score 0.495
+wandb:                               decoders/cd/n 150
+wandb:                      decoders/cd/valid_rate 1
+wandb:          decoders/free/accuracy_among_valid 0.485
+wandb:                                         +43 ...
+wandb: 
+wandb:  View run 0.5b_fs_k3_s0_test at: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/esc0zpg4
+wandb:  View project at: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge
+wandb: Synced 4 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: .\wandb\run-20261220_191626-esc0zpg4\logs
+free      score 0.485  valid 1.00
+cd        score 0.495  valid 1.00
+map       score 0.518  valid 1.00
+map_mean  score 0.520  valid 1.00
+mbr       score 0.512  valid 1.00
+-> C:\Users\Admin\Desktop\DL_Final_project\predictions\0.5b_fs_k3_s0_test.*
+>> evaluate.py --setup lora --adapter C:\Users\Admin\Desktop\DL_Final_project\checkpoints\0.5b_lora_r32_lr0.0003_s0_syn+kz --split test
+C:\Users\Admin\Desktop\DL_Final_project\fsk\decode.py:77: FutureWarning: Decorating classes is deprecated and will be disabled in future versions. You should only decorate functions or methods. To preserve the current behavior of class decoration, you can directly decorate the `__init__` method and nothing else.
+  @torch.no_grad()
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<01:12,  3.99it/s]Loading weights:  12%|#1        | 34/290 [00:00<00:02, 121.52it/s]Loading weights:  24%|##3       | 69/290 [00:00<00:01, 198.50it/s]Loading weights:  34%|###4      | 100/290 [00:00<00:00, 233.07it/s]Loading weights:  47%|####7     | 137/290 [00:00<00:00, 268.33it/s]Loading weights:  60%|#####9    | 173/290 [00:00<00:00, 290.33it/s]Loading weights:  71%|#######1  | 207/290 [00:00<00:00, 302.78it/s]Loading weights:  84%|########3 | 243/290 [00:00<00:00, 314.28it/s]Loading weights:  99%|#########8| 286/290 [00:01<00:00, 346.84it/s]Loading weights: 100%|##########| 290/290 [00:01<00:00, 267.86it/s]
+W1220 19:16:41.817000 14020 torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+[transformers] The following generation flags are not valid and may be ignored: ['temperature', 'top_p', 'top_k']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+10/150 complaints, 96 s
+20/150 complaints, 191 s
+30/150 complaints, 283 s
+40/150 complaints, 390 s
+50/150 complaints, 486 s
+60/150 complaints, 589 s
+70/150 complaints, 689 s
+80/150 complaints, 789 s
+90/150 complaints, 883 s
+100/150 complaints, 986 s
+110/150 complaints, 1149 s
+120/150 complaints, 1244 s
+130/150 complaints, 1338 s
+140/150 complaints, 1428 s
+150/150 complaints, 1514 s
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from C:\Users\Admin\_netrc.
+wandb: Currently logged in as: erdauttorehan (erdauttorehan-kazakh-british-technical-university) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.1
+wandb: Run data is saved locally in C:\Users\Admin\Desktop\DL_Final_project\wandb\run-20261220_194219-0qphy8yv
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run 0.5b_lora_r32_lr0.0003_s0_syn+kz_test
+wandb:  View project at https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge
+wandb:  View run at https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/0qphy8yv
+wandb online: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/0qphy8yv
+wandb: updating run metadata; uploading summary
+wandb: uploading wandb-metadata.json; uploading requirements.txt; uploading wandb-summary.json; uploading config.yaml
+wandb: 
+wandb: Run summary:
+wandb:            decoders/cd/accuracy_among_valid 0.72667
+wandb: decoders/cd/field_accuracy/customer_request 0.64
+wandb:         decoders/cd/field_accuracy/language 0.85333
+wandb:     decoders/cd/field_accuracy/problem_type 0.76667
+wandb:          decoders/cd/field_accuracy/product 0.64667
+wandb:                  decoders/cd/in_schema_rate 1
+wandb:                      decoders/cd/mean_score 0.72667
+wandb:                               decoders/cd/n 150
+wandb:                      decoders/cd/valid_rate 1
+wandb:          decoders/free/accuracy_among_valid 0.72667
+wandb:                                         +43 ...
+wandb: 
+wandb:  View run 0.5b_lora_r32_lr0.0003_s0_syn+kz_test at: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/0qphy8yv
+wandb:  View project at: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge
+wandb: Synced 4 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: .\wandb\run-20261220_194219-0qphy8yv\logs
+free      score 0.727  valid 1.00
+cd        score 0.727  valid 1.00
+map       score 0.720  valid 1.00
+map_mean  score 0.722  valid 1.00
+mbr       score 0.723  valid 1.00
+-> C:\Users\Admin\Desktop\DL_Final_project\predictions\0.5b_lora_r32_lr0.0003_s0_syn+kz_test.*
+>> evaluate.py --setup qlora --adapter C:\Users\Admin\Desktop\DL_Final_project\checkpoints\0.5b_qlora_r32_lr0.0003_s0_syn+kz --split test
+C:\Users\Admin\Desktop\DL_Final_project\fsk\decode.py:77: FutureWarning: Decorating classes is deprecated and will be disabled in future versions. You should only decorate functions or methods. To preserve the current behavior of class decoration, you can directly decorate the `__init__` method and nothing else.
+  @torch.no_grad()
+W1220 19:42:32.488000 40380 torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<01:04,  4.48it/s]Loading weights:   6%|5         | 17/290 [00:00<00:04, 63.33it/s]Loading weights:  21%|##1       | 61/290 [00:00<00:01, 195.62it/s]Loading weights:  34%|###4      | 100/290 [00:00<00:00, 254.99it/s]Loading weights:  47%|####7     | 137/290 [00:00<00:00, 290.16it/s]Loading weights:  63%|######3   | 183/290 [00:00<00:00, 336.41it/s]Loading weights:  76%|#######5  | 220/290 [00:00<00:00, 341.08it/s]Loading weights:  88%|########8 | 256/290 [00:00<00:00, 346.18it/s]Loading weights: 100%|##########| 290/290 [00:01<00:00, 283.09it/s]
+[transformers] The following generation flags are not valid and may be ignored: ['temperature', 'top_p', 'top_k']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+10/150 complaints, 116 s
+20/150 complaints, 228 s
+30/150 complaints, 345 s
+40/150 complaints, 473 s
+50/150 complaints, 593 s
+60/150 complaints, 712 s
+70/150 complaints, 833 s
+80/150 complaints, 954 s
+90/150 complaints, 1067 s
+100/150 complaints, 1187 s
+110/150 complaints, 1298 s
+120/150 complaints, 1412 s
+130/150 complaints, 1534 s
+140/150 complaints, 1646 s
+150/150 complaints, 1757 s
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from C:\Users\Admin\_netrc.
+wandb: Currently logged in as: erdauttorehan (erdauttorehan-kazakh-british-technical-university) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.1
+wandb: Run data is saved locally in C:\Users\Admin\Desktop\DL_Final_project\wandb\run-20261220_201219-0kpeqcej
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run 0.5b_qlora_r32_lr0.0003_s0_syn+kz_test
+wandb:  View project at https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge
+wandb:  View run at https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/0kpeqcej
+wandb online: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/0kpeqcej
+wandb: updating run metadata; uploading summary
+wandb: uploading wandb-metadata.json; uploading requirements.txt; uploading wandb-summary.json; uploading config.yaml
+wandb: 
+wandb: Run summary:
+wandb:            decoders/cd/accuracy_among_valid 0.71833
+wandb: decoders/cd/field_accuracy/customer_request 0.62667
+wandb:         decoders/cd/field_accuracy/language 0.89333
+wandb:     decoders/cd/field_accuracy/problem_type 0.71333
+wandb:          decoders/cd/field_accuracy/product 0.64
+wandb:                  decoders/cd/in_schema_rate 1
+wandb:                      decoders/cd/mean_score 0.71833
+wandb:                               decoders/cd/n 150
+wandb:                      decoders/cd/valid_rate 1
+wandb:          decoders/free/accuracy_among_valid 0.71833
+wandb:                                         +43 ...
+wandb: 
+wandb:  View run 0.5b_qlora_r32_lr0.0003_s0_syn+kz_test at: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge/runs/0kpeqcej
+wandb:  View project at: https://forge.coreweave.com/wandb/erdauttorehan-kazakh-british-technical-university/format-search-knowledge
+wandb: Synced 4 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: .\wandb\run-20261220_201219-0kpeqcej\logs
+free      score 0.718  valid 1.00
+cd        score 0.718  valid 1.00
+map       score 0.720  valid 1.00
+map_mean  score 0.720  valid 1.00
+mbr       score 0.722  valid 1.00
+-> C:\Users\Admin\Desktop\DL_Final_project\predictions\0.5b_qlora_r32_lr0.0003_s0_syn+kz_test.*
+size check done
