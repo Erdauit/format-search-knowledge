@@ -17,6 +17,22 @@ if SIZE not in MODELS:
 MODEL, REVISION = MODELS[SIZE]
 TAG = "" if SIZE == "1.5b" else f"{SIZE}_"  # run names of any other model start with it
 
+# The NF4 base model dequantized to bf16 (scripts/export_nf4_base.py): the exact weights the QLoRA
+# adapter was trained on, loadable without bitsandbytes, i.e. on a Mac (mps) or on the CPU.
+NF4_BASE = Path(__file__).resolve().parents[1] / "checkpoints" / f"{TAG}base_nf4_bf16"
+
+
+def device():
+    """FSK_DEVICE if set, else cuda, else mps (Apple GPU), else cpu. Every reported run used cuda."""
+    name = os.environ.get("FSK_DEVICE")
+    if name:
+        return name
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
 
 def nf4_config():
     from transformers import BitsAndBytesConfig
@@ -30,11 +46,18 @@ def load_tokenizer():
 
 
 def load_base(quantized=False, dtype=torch.bfloat16):
-    """The base model on the GPU: NF4 with bf16 compute (embeddings and the tied output
-    layer stay in bf16), or unquantized in dtype."""
+    """The base model: NF4 with bf16 compute (embeddings and the tied output layer stay in bf16),
+    or unquantized in dtype. Without CUDA (no bitsandbytes kernels), quantized loads NF4_BASE:
+    the same NF4 weights, stored dequantized in bf16."""
     from transformers import AutoModelForCausalLM
+    where = device()
+    if quantized and where != "cuda":
+        if not NF4_BASE.exists():
+            raise FileNotFoundError(f"{NF4_BASE} not found: run scripts/export_nf4_base.py on a CUDA machine "
+                                    "and copy the folder here")
+        return AutoModelForCausalLM.from_pretrained(NF4_BASE, dtype=torch.bfloat16, device_map=where)
     kwargs = {"quantization_config": nf4_config(), "dtype": torch.bfloat16} if quantized else {"dtype": dtype}
-    return AutoModelForCausalLM.from_pretrained(MODEL, revision=REVISION, device_map="cuda", **kwargs)
+    return AutoModelForCausalLM.from_pretrained(MODEL, revision=REVISION, device_map=where, **kwargs)
 
 
 def load_for_eval(setup, adapter=None, dtype=torch.bfloat16):

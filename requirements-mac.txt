@@ -1,0 +1,7 @@
+# The demo on a Mac with Apple Silicon (PyTorch on the Apple GPU, "mps"); no CUDA, no bitsandbytes.
+# Same library versions as requirements.txt.  Install: pip install -r requirements-mac.txt
+torch==2.11.0
+transformers==5.8.1
+peft==0.22.0
+accelerate==1.13.0
+huggingface_hub==1.33.0

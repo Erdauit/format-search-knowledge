@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT))
 
 from fsk.data import DATA, read_csv  # noqa: E402
 from fsk.decode import AnswerSpace, answer_logprobs, generate, mbr_answer  # noqa: E402
-from fsk.model import load_for_eval, load_tokenizer  # noqa: E402
+from fsk.model import device, load_for_eval, load_tokenizer  # noqa: E402
 from fsk.prompt import INSTRUCTION, prompt_ids, sample_exemplars  # noqa: E402
 from fsk.schema import FIELDS, canonical  # noqa: E402
 from fsk.scoring import in_schema, parse_output, reply_language  # noqa: E402
@@ -39,11 +39,14 @@ ADAPTERS = {"lora": ROOT / "checkpoints" / "lora_r32_lr0.0003_s0_syn+kz",
 
 class Demo:
     def __init__(self, args):
-        print(f"loading {args.setup} ...", flush=True)
+        where = device()
+        print(f"loading {args.setup} on {where} ...", flush=True)
         self.tokenizer = load_tokenizer()
         adapter = args.adapter or (ADAPTERS.get(args.setup) if args.setup != "fs" else None)
         self.model = load_for_eval(args.setup, str(adapter) if adapter else None)
-        if args.setup == "lora" and not args.no_merge:  # W0 + (alpha/r) B A: one matrix, base-model speed
+        # W0 + (alpha/r) B A: one matrix, base-model speed. QLoRA merges only off CUDA, where its
+        # base is the dequantized bf16 copy (an NF4 matrix cannot absorb the update exactly).
+        if not args.no_merge and (args.setup == "lora" or (args.setup == "qlora" and where != "cuda")):
             self.model = self.model.merge_and_unload().eval()
         self.exemplars = []
         if args.setup == "fs":

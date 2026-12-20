@@ -102,6 +102,8 @@ python scripts/demo.py --text "Заказала платье, пришло по�
 
 At the prompt, `/decoder mbr` shows the exact MBR answer with the probability of each field value, `/add <text>` changes the instruction live, `/reset` restores it.
 
+Without CUDA the demo runs on a Mac's Apple GPU or on the CPU; QLoRA then needs its NF4 base dequantized to bf16 (`python scripts/export_nf4_base.py` on a CUDA machine). Setup on a Mac and over SSH: [docs/demo_setup.md](docs/demo_setup.md).
+
 ## AI use
 
 I used Claude Chat to help with coding, data-related work, and writing the project text. I chose the task and research questions, collected and labeled the complaints myself, made the design decisions, and checked the results.
