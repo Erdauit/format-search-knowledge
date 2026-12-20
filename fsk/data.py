@@ -39,9 +39,12 @@ LABELING_COLUMNS = [
 LABEL_CHOICES = {k: ALLOWED[k] for k in FIELDS}
 LABEL_CHOICES.update({"keep": ["yes", "no"], "main_language": ["kk", "ru"], "ambiguous": ["true", "false"]})
 
-# Columns of the public data files, taken from data/TEMPLATE.csv.
-with open(DATA / "TEMPLATE.csv", encoding="utf-8") as _f:
-    PUBLIC_COLUMNS = next(csv.reader(_f))
+# Columns of the evaluation and training data files.
+PUBLIC_COLUMNS = [
+    "id", "text", "split", "source_type", "source_ref", "collected_at", "author_group", "language",
+    "main_language", "product", "problem_type", "customer_request", "ambiguous", "synthetic",
+    "raw_sha256", "notes",
+]
 TRAIN_EXTRA_COLUMNS = ["generator", "prompt_version", "reference_reply"]
 
 # Source types allowed in test and validation (see docs/data_sources.md):

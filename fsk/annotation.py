@@ -278,3 +278,52 @@ def final_labels(annotations, adjudicated):
                 continue
         out[key] = labels
     return out, problems
+
+
+# --- labels of the model annotator alone ------------------------------------
+
+def clean_notes(notes):
+    """notes without the parts that only flag personal data: the text is masked
+    by hand before it is published, and notes are published with it."""
+    parts = [p.strip() for p in (notes or "").split(";")]
+    return "; ".join(p for p in parts if p and "ПДн" not in p)
+
+
+def model_labels(rows, revisions=()):
+    """{key: labels} from the model annotator's rows alone, with revisions applied.
+
+    rows: {key: row} of the model annotator. revisions: dicts with key, field,
+    old and new; each says the old value it replaces, so a revision that no
+    longer matches the row is a problem instead of a silent change. Labels of a
+    complaint set aside are emptied; the model's ambiguous flag is kept.
+    Returns (labels, problems), like final_labels.
+    """
+    out, problems = {}, []
+    changed = {}
+    for rev in revisions:
+        row = rows.get(rev["key"])
+        if row is None:
+            problems.append(f"{rev['key']}: revision for a complaint the model did not label")
+            continue
+        current = changed.get((rev["key"], rev["field"]), row.get(rev["field"], ""))
+        if current != rev["old"]:
+            problems.append(f"{rev['key']}: revision expects {rev['field']}={rev['old']!r}, found {current!r}")
+            continue
+        changed[(rev["key"], rev["field"])] = rev["new"]
+    for key, row in sorted(rows.items()):
+        labels = {f: row.get(f, "") for f in LABELS}
+        labels.update({f: v for (k, f), v in changed.items() if k == key})
+        labels["notes"] = clean_notes(row.get("notes", ""))
+        if labels["keep"] not in ("yes", "no"):
+            problems.append(f"{key}: keep is {labels['keep']!r}")
+            continue
+        if labels["keep"] == "no":
+            labels.update({f: "" for f in LABELS[1:]})
+        else:
+            labels["ambiguous"] = labels["ambiguous"] or "false"
+            errors = label_errors({**labels, "text": "x"})
+            if errors:
+                problems.append(f"{key}: " + "; ".join(errors))
+                continue
+        out[key] = labels
+    return out, problems

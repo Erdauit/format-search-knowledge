@@ -19,7 +19,10 @@ saying who gave which. Fill the empty fields there. Running agree again keeps
 what you have filled.
 
 apply writes the labels into labeling.xlsx, for complaints labeled by at least
-two people whose keep is still empty there. It writes nothing while a
+two people whose keep is still empty there. apply --model takes instead the
+model annotator's labels alone (annotator_claude.xlsx), with the changes listed
+in revisions.csv (key, field, old, new, reason) applied on top: the labels used
+when no second person labeled the set (HYPOTHESES.md, section 8). It writes nothing while a
 disputed complaint is not settled or a label is invalid. A model annotator
 (annotator_claude*.xlsx) can open a dispute, but it is not one of the two people,
 and its doubts do not make a complaint ambiguous.
@@ -31,8 +34,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from fsk.annotation import (  # noqa: E402
-    CALIBRATION_SIZE, LABELS, WIDTHS, adjudication_columns, adjudication_rows, agreement,
-    annotator_rows, final_labels, pick_calibration, read_annotations, rules_lines,
+    CALIBRATION_SIZE, MODEL_PREFIX, LABELS, WIDTHS, adjudication_columns, adjudication_rows, agreement,
+    annotator_rows, final_labels, model_labels, pick_calibration, read_annotations, rules_lines,
     write_annotation_file,
 )
 from fsk.data import LABEL_CHOICES, LABELING_COLUMNS, RAW, ROOT, read_table, write_xlsx  # noqa: E402
@@ -103,10 +106,18 @@ def agree(args):
 
 def apply(args):
     folder = Path(args.folder)
-    annotations = read_annotations(annotator_files(folder))
-    sheet = folder / "adjudication.xlsx"
-    adjudicated = {r["key"]: r for r in read_table(sheet)} if sheet.exists() else {}
-    labels, problems = final_labels(annotations, adjudicated)
+    if args.model:
+        path = folder / f"{MODEL_PREFIX}.xlsx"
+        rows = read_annotations([path])[path.stem]
+        revisions_path = folder / "revisions.csv"
+        revisions = read_table(revisions_path) if revisions_path.exists() else []
+        labels, problems = model_labels(rows, revisions)
+        print(f"{len(rows)} complaints labeled by the model, {len(revisions)} revisions")
+    else:
+        annotations = read_annotations(annotator_files(folder))
+        sheet = folder / "adjudication.xlsx"
+        adjudicated = {r["key"]: r for r in read_table(sheet)} if sheet.exists() else {}
+        labels, problems = final_labels(annotations, adjudicated)
     if problems:
         print(f"{len(problems)} problems; nothing was written:")
         for problem in problems:
@@ -138,6 +149,8 @@ if __name__ == "__main__":
     p.add_argument("annotators", nargs="*", type=int, default=[1, 2])
     p.add_argument("--force", action="store_true")
     commands.add_parser("agree")
-    commands.add_parser("apply")
+    p = commands.add_parser("apply")
+    p.add_argument("--model", action="store_true",
+                   help="the model annotator's labels alone, with revisions.csv applied")
     args = parser.parse_args()
     {"make": make, "agree": agree, "apply": apply}[args.command](args)

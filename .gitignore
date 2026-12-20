@@ -26,3 +26,10 @@ wandb/
 
 # Public corpora downloaded by scripts (FLORES-200 for H6 and H7)
 data/external/
+
+# The repository holds code only: data, documents, results and the paper stay local.
+data/
+docs/
+runs/
+predictions/
+paper/

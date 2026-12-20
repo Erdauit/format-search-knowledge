@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fsk.annotation import (
     ALTERNATIVES, CALIBRATION, COLUMNS, MAIN, STAGE, adjudication_rows, agreement, annotator_rows,
-    cohen_kappa, final_labels, merged, pick_calibration, read_annotations, rules_lines,
+    clean_notes, cohen_kappa, final_labels, merged, model_labels, pick_calibration, read_annotations, rules_lines,
     write_annotation_file,
 )
 from fsk.data import read_table, split_by_group, split_keeping_test, write_xlsx
@@ -162,6 +162,31 @@ class SizedSplitTest(unittest.TestCase):
         test, val, size = split_keeping_test(self.rows(155), forced_val=[f"k{i}" for i in range(20)],
                                              min_test=150)
         self.assertLess(len(test), 150)
+
+
+class ModelLabelsTest(unittest.TestCase):
+    def test_revision_sets_aside_and_empties_labels(self):
+        rows = {"a": {**KEPT, "key": "a", "ambiguous": "true", "notes": "x; ПДн"}, "b": {**KEPT, "key": "b"}}
+        rev = [{"key": "a", "field": "keep", "old": "yes", "new": "no"}]
+        labels, problems = model_labels(rows, rev)
+        self.assertEqual(problems, [])
+        self.assertEqual(labels["a"]["keep"], "no")
+        self.assertEqual(labels["a"]["product"], "")
+        self.assertEqual(labels["b"]["product"], "shoes")
+
+    def test_model_doubt_is_kept_and_notes_lose_pii_flags(self):
+        rows = {"a": {**KEPT, "key": "a", "ambiguous": "true", "notes": "shoes или other; ПДн (имя)"}}
+        labels, _ = model_labels(rows)
+        self.assertEqual(labels["a"]["ambiguous"], "true")
+        self.assertEqual(labels["a"]["notes"], "shoes или other")
+        self.assertEqual(clean_notes("ПДн"), "")
+
+    def test_stale_revision_is_a_problem(self):
+        rows = {"a": {**KEPT, "key": "a"}}
+        _, problems = model_labels(rows, [{"key": "a", "field": "keep", "old": "no", "new": "yes"}])
+        self.assertEqual(len(problems), 1)
+        _, problems = model_labels(rows, [{"key": "z", "field": "keep", "old": "yes", "new": "no"}])
+        self.assertEqual(len(problems), 1)
 
 
 if __name__ == "__main__":
