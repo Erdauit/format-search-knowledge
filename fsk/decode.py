@@ -20,7 +20,9 @@ import math
 from collections import defaultdict
 
 import torch
-from transformers import GenerationConfig, LogitsProcessor, LogitsProcessorList
+from transformers import (
+    GenerationConfig, LogitsProcessor, LogitsProcessorList, StoppingCriteria, StoppingCriteriaList,
+)
 
 from .prompt import ANSWER_SEP
 from .schema import FIELDS, all_answers, canonical
@@ -73,13 +75,30 @@ class TrieMask(LogitsProcessor):
 
 
 @torch.no_grad()
-def generate(model, tokenizer, prompt, space=None):
+class AnswerDone(StoppingCriteria):
+    """Stops once a whole answer has been generated: the generated ids have left the trie."""
+
+    def __init__(self, space, prompt_length):
+        self.space, self.prompt_length = space, prompt_length
+
+    def __call__(self, input_ids, scores, **kwargs):
+        done = []
+        for row in input_ids:
+            prefix = tuple(row[self.prompt_length:].tolist())
+            done.append(len(prefix) > 0 and prefix not in self.space.allowed)
+        return torch.tensor(done, dtype=torch.bool, device=input_ids.device)
+
+
+def generate(model, tokenizer, prompt, space=None, answer_only=False):
     """Greedy generation for one prompt (a list of ids); with space, the answer line
-    is constrained to the 819 answers. Returns the decoded text and its token count."""
+    is constrained to the 819 answers, and answer_only stops right after it.
+    Returns the decoded text and its token count."""
     ids = torch.tensor([prompt], device=model.device)
     processors = LogitsProcessorList([TrieMask(space, len(prompt))]) if space else None
+    stop = StoppingCriteriaList([AnswerDone(space, len(prompt))]) if space and answer_only else None
     out = model.generate(input_ids=ids, attention_mask=torch.ones_like(ids),
-                         generation_config=greedy_config(tokenizer), logits_processor=processors)
+                         generation_config=greedy_config(tokenizer), logits_processor=processors,
+                         stopping_criteria=stop)
     new = out[0, len(prompt):]
     return tokenizer.decode(new, skip_special_tokens=True), len(new)
 
@@ -167,8 +186,8 @@ def decode_all(model, tokenizer, prompt, space, decoders, batch_size=16):
         answer, reply = parse_output(text)
         out["free"] = {"raw": text, "answer": answer, "reply": reply, "new_tokens": n,
                        "seconds": time.perf_counter() - t}
-    if "cd" in decoders:
-        text, n = generate(model, tokenizer, prompt, space)
+    if "cd" in decoders:  # only the answer line: no metric uses a reply after a constrained answer
+        text, n = generate(model, tokenizer, prompt, space, answer_only=True)
         answer, reply = parse_output(text)
         out["cd"] = {"raw": text, "answer": answer, "reply": reply, "new_tokens": n}
     if "map" in decoders or "mbr" in decoders:

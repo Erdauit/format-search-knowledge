@@ -103,6 +103,17 @@ class TokenizerTest(unittest.TestCase):
         self.assertEqual(len(space.ids), 819)
         self.assertEqual(self.tok.decode(space.ids[0]), canonical(all_answers()[0]) + ANSWER_SEP)
 
+    def test_constrained_generation_stops_after_a_whole_answer(self):
+        import torch
+        from fsk.decode import AnswerDone, AnswerSpace
+        space = AnswerSpace(self.tok)
+        prompt = [1, 2, 3]
+        stop = AnswerDone(space, len(prompt))
+        seq = space.ids[0]
+        for i in range(len(seq)):
+            self.assertFalse(stop(torch.tensor([prompt + seq[:i]]), None)[0])
+        self.assertTrue(stop(torch.tensor([prompt + seq]), None)[0])
+
     def test_answer_tokens_are_a_prefix_of_the_training_target(self):
         for reply in ["Здравствуйте! Извините.", "Сәлеметсіз бе!", "«Кешірім сұраймыз»", " - извините"]:
             for answer in all_answers()[::97]:
