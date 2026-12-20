@@ -46,3 +46,4 @@ runs/*.pt
 # Local only
 .claude/
 DSSC5113*.md
+predictions/*.logprobs.pt
