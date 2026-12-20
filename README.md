@@ -92,7 +92,7 @@ Seeds: training seeds 0, 1, 2; few-shot exemplar sets 0, 1, 2; bootstrap seed 20
 
 ## Weights and demo
 
-Trained adapters (LoRA and QLoRA, r = 32, seeds 0–2): **WEIGHTS_LINK**. Unzip the archive into `checkpoints/`, so that `checkpoints/lora_r32_lr0.0003_s0_syn+kz/adapter_model.safetensors` exists; the demo loads the seed-0 adapters from there.
+Trained adapters (LoRA and QLoRA, r = 32, seeds 0–2): https://github.com/Erdauit/format-search-knowledge/releases/download/v1.0/adapters_r32.zip. Unzip the archive into `checkpoints/`, so that `checkpoints/lora_r32_lr0.0003_s0_syn+kz/adapter_model.safetensors` exists; the demo loads the seed-0 adapters from there.
 
 ```
 python scripts/demo.py                 # LoRA, type a complaint, get the JSON line and the reply
