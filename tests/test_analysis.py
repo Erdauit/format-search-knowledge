@@ -29,3 +29,12 @@ class AnalysisTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_tokens_per_word_divides_tokens_by_word_count():
+    from fsk.analysis import tokens_per_word
+
+    def tokenizer(text, add_special_tokens=False):
+        return {"input_ids": list(range(6))}
+
+    assert tokens_per_word(tokenizer, "Заказала чайник, сынық келді.") == 6 / 4

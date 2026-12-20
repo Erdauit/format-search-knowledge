@@ -75,7 +75,7 @@ def slope_ci(x, y, resamples=RESAMPLES, seed=BOOTSTRAP_SEED):
 
 
 def tokens_per_word(tokenizer, text):
-    return len(tokenizer(text, add_special_tokens=False)["input_ids"]) / max(1, len(words(text)))
+    return len(tokenizer(text, add_special_tokens=False)["input_ids"]) / max(1, words(text))
 
 
 def analyze(setups, gold, groups, map_decoder="map", tokenizer=None):
